@@ -18,7 +18,7 @@ var texts = map[string][2]string{
 	"theme_midnight": {"মাঝরাত", "Midnight"},
 	"breakTitle":     {"চোখকে একটু বিশ্রাম দিন", "Rest your eyes"},
 	"breakText":      {"২০ সেকেন্ড দূরের কিছুর দিকে তাকান, কয়েকবার চোখের পলক ফেলুন।", "Look at something far away for 20 seconds and blink a few times."},
-	"installAsk":     {"LightKiller এই পিসিতে ইনস্টল করবেন?\nডেভেলপার: Sabbir\n\nঅ্যাডমিন পাসওয়ার্ড লাগবে না। পরে Windows Settings > Apps থেকে মুছে ফেলা যাবে।", "Install LightKiller on this PC?\nDeveloped by Sabbir\n\nNo admin password is needed. You can remove it later from Windows Settings > Apps."},
+	"installAsk":     {"LightKiller এই পিসিতে ইনস্টল করবেন?\n\nঅ্যাডমিন পাসওয়ার্ড লাগবে না। পরে Windows Settings > Apps থেকে মুছে ফেলা যাবে।", "Install LightKiller on this PC?\n\nNo admin password is needed. You can remove it later from Windows Settings > Apps."},
 	"installFail":    {"ইনস্টল করা যায়নি:\n", "Could not install:\n"},
 	"reopenTitle":    {"কাজ শেষ করতে {b} আবার খুলুন", "Reopen {b} to finish"},
 	"reopenText":     {"ট্যাবগুলো ফিরে আসবে। এখানে ক্লিক করুন।", "Your tabs come back. Click here."},
