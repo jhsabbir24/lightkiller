@@ -19,6 +19,7 @@ svg.i { width: 19px; height: 19px; flex: none; fill: none; stroke: currentColor;
 header { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 16px 22px 12px 14px; }
 .pill { display: flex; align-items: center; gap: 4px; padding: 6px; border-radius: 40px; background: var(--card); }
 .brand { gap: 10px; padding-right: 20px; font-weight: 600; font-size: 16px; }
+.brand small { display: block; margin-top: -2px; font-size: 13px; font-weight: 400; line-height: 1.2; color: var(--lime); }
 .brand svg { width: 36px; height: 36px; }
 nav button { padding: 8px 18px; border: 0; border-radius: 30px; background: none; color: var(--quiet); white-space: nowrap; }
 nav button:hover { color: var(--fg); }
@@ -175,7 +176,7 @@ input:checked + .mode, input:checked + .tile { box-shadow: 0 0 0 2px var(--lime)
   <symbol id="doc" viewBox="0 0 24 24"><rect x="5" y="3.500" width="14" height="17" rx="2.500"/><path d="M9 8.500h6M9 12h6M9 15.500h3.500"/></symbol>
 </svg>
 <header>
-  <div class="pill brand"><svg viewBox="0 0 128 128" aria-hidden="true"><defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="#5a9c22"/><stop offset="1" stop-color="#06483a"/></linearGradient></defs><circle cx="64" cy="64" r="64" fill="url(#g)"/><path d="M80 92A34 34 0 1 1 67 31a27 27 0 0 0 31 42 34 34 0 0 1-18 19Z" fill="#c6f97a"/><path d="M34 98 98 34" stroke="#fff" stroke-width="9" stroke-linecap="round"/></svg><span>LightKiller</span></div>
+  <div class="pill brand"><svg viewBox="0 0 128 128" aria-hidden="true"><defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="#5a9c22"/><stop offset="1" stop-color="#06483a"/></linearGradient></defs><circle cx="64" cy="64" r="64" fill="url(#g)"/><path d="M80 92A34 34 0 1 1 67 31a27 27 0 0 0 31 42 34 34 0 0 1-18 19Z" fill="#c6f97a"/><path d="M34 98 98 34" stroke="#fff" stroke-width="9" stroke-linecap="round"/></svg><span>LightKiller<small data-t="by"></small></span></div>
   <nav class="pill">
     <button data-page="home" data-t="navHome"></button>
     <button data-page="time" data-t="navTime"></button>
@@ -379,6 +380,7 @@ const T = {
   breakEvery: ['প্রতি {n} মিনিটে', 'Every {n} minutes'],
   breakNone: ['বন্ধ', 'Off'],
 
+  by: ['ডেভেলপার Sabbir', 'by Sabbir'],
   madeBy: ['ডেভেলপার: Sabbir', 'Developed by Sabbir'],
   webOn: ['Chrome-এ শুধু পছন্দের প্রোফাইল ডার্ক হয়, বাকিগুলো যেমন আছে তেমনই থাকে', 'In Chrome only your favorite profiles go dark. All others stay as they are.'],
   webOff: ['ডার্ক মোড এখন বন্ধ। নিচের সুইচগুলো ডার্ক চালু করলে কাজ করবে।', 'Dark mode is off now. These switches apply when it is on.'],

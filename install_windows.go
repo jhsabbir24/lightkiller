@@ -18,7 +18,7 @@ import (
 )
 
 const (
-	version      = "1.3.0"
+	version      = "1.3.1"
 	developer    = "Sabbir"
 	exeName      = "LightKiller.exe"
 	uninstallKey = `Software\Microsoft\Windows\CurrentVersion\Uninstall\LightKiller`
