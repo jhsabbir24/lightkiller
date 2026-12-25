@@ -18,7 +18,7 @@ import (
 )
 
 const (
-	version      = "1.2.0"
+	version      = "1.3.0"
 	developer    = "Sabbir"
 	exeName      = "LightKiller.exe"
 	uninstallKey = `Software\Microsoft\Windows\CurrentVersion\Uninstall\LightKiller`
@@ -133,7 +133,7 @@ func install() error {
 	}
 	closeUI()
 	stopEngine()
-	stopHosts()
+	removeHelper()
 	if err := os.MkdirAll(installDir(), 0o755); err != nil {
 		return err
 	}
@@ -156,10 +156,6 @@ func install() error {
 	}
 	if err != nil {
 		os.Remove(tmp)
-		return err
-	}
-	if err := installHost(); err != nil {
-		logLine("browser helper: %v", err)
 		return err
 	}
 	for _, f := range shortcutFiles() {
@@ -216,6 +212,30 @@ func removeTree(dir string) (err error) {
 	return err
 }
 
+// lightenBrowsers undoes the dark pages. The browsers show no switch for them, so this must not be
+// left to the user.
+func lightenBrowsers(s Settings, quiet bool) {
+	r := newStateReader()
+	var open []Browser
+	names := ""
+	for _, b := range darkBrowsers {
+		if b.waits(r, s, false) {
+			open = append(open, b)
+			names += "\n" + b.Name
+		} else if !b.running() {
+			r.apply(b, s, false)
+		}
+	}
+	if len(open) > 0 && !quiet {
+		messageBox(uiTitle, text(s.Lang, "uninstallOpen")+names, windows.MB_ICONINFORMATION)
+	}
+	for _, b := range open {
+		if err := b.reopen(s, false); err != nil && !quiet {
+			messageBox(uiTitle, strings.ReplaceAll(text(s.Lang, "reopenFail"), "{b}", b.short()), windows.MB_ICONWARNING)
+		}
+	}
+}
+
 func uninstall(quiet bool) {
 	s := loadSettings()
 	if !quiet && messageBox(uiTitle, text(s.Lang, "uninstallAsk"), windows.MB_YESNO|windows.MB_ICONQUESTION) != 6 {
@@ -223,26 +243,13 @@ func uninstall(quiet bool) {
 	}
 	closeUI()
 	stopEngine()
-	removeHost()
-	stopHosts()
+	removeHelper()
 	if s.SavedTheme != nil { // the engine was not there to do it
 		if n := loadSettings(); n.SavedTheme != nil {
 			writeWinTheme(*n.SavedTheme)
 		}
 	}
-	var open []string
-	for _, id := range s.BrowserFlags {
-		for _, b := range darkBrowsers {
-			if b.ID != id {
-				continue
-			}
-			if isRunning(b.Exe) {
-				open = append(open, b.Name)
-			} else {
-				setForceDark(b.stateFile(), false)
-			}
-		}
-	}
+	lightenBrowsers(s, quiet)
 	setAutostart(false)
 	registry.DeleteKey(registry.CURRENT_USER, uninstallKey)
 	for _, f := range shortcutFiles() {
@@ -252,9 +259,6 @@ func uninstall(quiet bool) {
 		if err := removeTree(d); err != nil {
 			os.WriteFile(filepath.Join(os.TempDir(), "LightKiller-uninstall.log"), []byte(err.Error()), 0o600)
 		}
-	}
-	if len(open) > 0 && !quiet {
-		messageBox(uiTitle, text(s.Lang, "uninstallFlags")+strings.Join(open, ", "), windows.MB_ICONINFORMATION)
 	}
 	if isInstalled() { // a running program cannot delete itself, so a short command does it afterwards
 		cmd := exec.Command("cmd")

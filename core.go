@@ -35,7 +35,6 @@ type Settings struct {
 
 	SavedTheme   *SavedTheme `json:"savedTheme,omitempty"`   // Windows theme before the app changed it
 	BrowserFlags []string    `json:"browserFlags,omitempty"` // browsers whose dark flag version 1.0 turned on
-	Helpers      []string    `json:"helpers,omitempty"`      // browsers and profiles that have had the helper extension connected
 }
 
 type SavedTheme struct {
@@ -51,6 +50,10 @@ func defaultSettings() Settings {
 		Rules: map[string]string{}, Favorites: []string{}, Light: []string{},
 	}
 }
+
+// pagesOn tells whether browser pages should be dark. A pause does not count: changing the pages
+// means reopening the browser, which is not worth it for half an hour.
+func (s Settings) pagesOn(now time.Time) bool { return s.On && s.scheduledOn(now) }
 
 // darkIn tells whether a browser profile follows the main switch. In Chrome only favorites do.
 func (s Settings) darkIn(browser, profile string) bool {

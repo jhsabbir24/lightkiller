@@ -1,2 +1,0 @@
-/* While dark mode is off, this keeps the browser's own "Auto Dark Mode" flag, if it is still on, from darkening pages. */
-:root { color-scheme: only light !important; }

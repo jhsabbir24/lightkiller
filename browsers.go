@@ -1,10 +1,9 @@
 package main
 
 import (
-	"bytes"
 	"cmp"
 	"encoding/json"
-	"io/fs"
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
@@ -12,13 +11,13 @@ import (
 	"time"
 )
 
-// Version 1.0 switched on the browsers' own "Auto Dark Mode for Web Contents" setting, stored for
-// all profiles in one file. It leaves dark logos unreadable and needs a restart, so the helper
-// extension took over and this code only puts the setting back.
-const (
-	darkFlag    = "enable-force-dark"
-	extensionID = "pjnhknolbliinhpkenkngdngbcenncba" // follows from "key" in extension/manifest.json
-)
+// Chromium browsers keep a "force dark" preference in every profile, although they show no switch
+// for it. It is read when a profile opens and written back when the browser closes, so it can only
+// be changed from outside while the browser is closed.
+//
+// Version 1.0 used the experiment "Auto Dark Mode for Web Contents" instead, which covers all
+// profiles at once. That one is only ever switched off now.
+const darkFlag = "enable-force-dark"
 
 type Browser struct {
 	ID, Name, Exe, Dir, Key string
@@ -29,6 +28,10 @@ var darkBrowsers = []Browser{
 	{"edge", "Microsoft Edge", "msedge.exe", `Microsoft/Edge/User Data`, `Software\Microsoft\Edge`},
 	{"brave", "Brave", "brave.exe", `BraveSoftware/Brave-Browser/User Data`, `Software\BraveSoftware\Brave-Browser`},
 	{"vivaldi", "Vivaldi", "vivaldi.exe", `Vivaldi/User Data`, `Software\Vivaldi`},
+}
+
+func (b Browser) short() string {
+	return strings.TrimPrefix(strings.TrimPrefix(b.Name, "Google "), "Microsoft ")
 }
 
 func (b Browser) stateFile() string {
@@ -128,7 +131,7 @@ type Profile struct {
 	Dir   string // folder name, such as "Default" or "Profile 2"
 	Name  string
 	Email string
-	Added bool // has the helper extension
+	Dark  bool // its pages are dark, or will be when it opens
 }
 
 // place names a browser or one of its profiles in the settings: "chrome" or "chrome/Profile 2".
@@ -143,41 +146,198 @@ func (b Browser) profileDir(profile string) string {
 	return filepath.Join(filepath.Dir(b.stateFile()), profile)
 }
 
-// helperStore is where the browser keeps the extension's own settings. It exists only in
-// profiles that have the extension.
-func (b Browser) helperStore(profile string) string {
-	return filepath.Join(b.profileDir(profile), "Local Extension Settings", extensionID)
+func (b Browser) prefsFile(profile string) string {
+	return filepath.Join(b.profileDir(profile), "Preferences")
+}
+
+// darkPath is where the preference sits in a profile's Preferences file.
+var darkPath = []string{"webkit", "webprefs", "force_dark_mode_enabled"}
+
+func pagesDark(file string) bool {
+	data, err := os.ReadFile(file)
+	if err != nil {
+		return false
+	}
+	var prefs struct {
+		Webkit struct {
+			Webprefs struct {
+				Dark bool `json:"force_dark_mode_enabled"`
+			} `json:"webprefs"`
+		} `json:"webkit"`
+	}
+	return json.Unmarshal(data, &prefs) == nil && prefs.Webkit.Webprefs.Dark
+}
+
+// setPagesDark must only run while the browser is closed.
+func setPagesDark(file string, on bool) error {
+	if on {
+		return editJSON(file, darkPath, true)
+	}
+	return editJSON(file, darkPath, nil)
+}
+
+// editJSON sets one value, or removes it for nil, and leaves the rest of the file as it is.
+func editJSON(file string, path []string, value any) error {
+	data, err := os.ReadFile(file)
+	if err != nil {
+		return err
+	}
+	if data, err = withValue(data, path, value); err != nil {
+		return err
+	}
+	return writeAtomic(file, data)
+}
+
+func withValue(data json.RawMessage, path []string, value any) (json.RawMessage, error) {
+	var m map[string]json.RawMessage
+	if err := json.Unmarshal(data, &m); err != nil {
+		return nil, err
+	}
+	if m == nil {
+		return nil, errors.New("not a settings file")
+	}
+	key := path[0]
+	if len(path) == 1 {
+		if value == nil {
+			delete(m, key)
+			return json.Marshal(m)
+		}
+		raw, err := json.Marshal(value)
+		if err != nil {
+			return nil, err
+		}
+		m[key] = raw
+		return json.Marshal(m)
+	}
+	inner, ok := m[key]
+	if !ok {
+		if value == nil {
+			return data, nil
+		}
+		inner = json.RawMessage("{}")
+	}
+	inner, err := withValue(inner, path[1:], value)
+	if err != nil {
+		return nil, err
+	}
+	m[key] = inner
+	return json.Marshal(m)
 }
 
 type cachedState struct {
 	at       time.Time
 	size     int64
-	dark     bool
+	flag     bool // the experiment that version 1.0 used is on
 	profiles []Profile
 }
 
-// stateReader reads a browser's state file again only when it has changed.
-type stateReader map[string]cachedState
+type cachedPrefs struct {
+	at   time.Time
+	size int64
+	dark bool
+}
+
+// stateReader reads a browser's files again only when they have changed.
+type stateReader struct {
+	states map[string]cachedState
+	prefs  map[string]cachedPrefs
+	failed map[string]string // the last error of each browser, to log it once
+}
+
+func newStateReader() stateReader {
+	return stateReader{map[string]cachedState{}, map[string]cachedPrefs{}, map[string]string{}}
+}
 
 func (r stateReader) read(b Browser) cachedState {
 	file := b.stateFile()
 	info, err := os.Stat(file)
 	if err != nil {
-		delete(r, b.ID)
+		delete(r.states, b.ID)
 		return cachedState{}
 	}
-	c := r[b.ID]
+	c := r.states[b.ID]
 	if !c.at.Equal(info.ModTime()) || c.size != info.Size() {
 		c = cachedState{info.ModTime(), info.Size(), forceDarkOn(file), readProfiles(file)}
-		r[b.ID] = c
+		r.states[b.ID] = c
 	}
 	out := c
-	out.profiles = slices.Clone(c.profiles)
-	for i := range out.profiles {
-		_, err := os.Stat(b.helperStore(out.profiles[i].Dir))
-		out.profiles[i].Added = err == nil
+	out.profiles = []Profile{}
+	for _, p := range c.profiles {
+		file := b.prefsFile(p.Dir)
+		info, err := os.Stat(file)
+		if err != nil {
+			continue // listed but never opened
+		}
+		d := r.prefs[file]
+		if !d.at.Equal(info.ModTime()) || d.size != info.Size() {
+			d = cachedPrefs{info.ModTime(), info.Size(), pagesDark(file)}
+			r.prefs[file] = d
+		}
+		p.Dark = d.dark
+		out.profiles = append(out.profiles, p)
 	}
 	return out
+}
+
+// todo lists what has to change in a browser's files. The experiment is left alone while the app
+// has nothing to say about a browser that it did not switch on itself.
+func (c cachedState) todo(b Browser, s Settings, on bool) (profiles []Profile, flag bool) {
+	managed := slices.Contains(s.BrowserFlags, b.ID) || !hasProfiles(b.ID)
+	for _, p := range c.profiles {
+		want := on && s.darkIn(b.ID, p.Dir)
+		managed = managed || want
+		if p.Dark != want {
+			p.Dark = want
+			profiles = append(profiles, p)
+		}
+	}
+	return profiles, c.flag && managed
+}
+
+// apply writes those changes. It must only run while the browser is closed.
+func (r stateReader) apply(b Browser, s Settings, on bool) (changed int, err error) {
+	profiles, flag := r.read(b).todo(b, s, on)
+	for _, p := range profiles {
+		if e := setPagesDark(b.prefsFile(p.Dir), p.Dark); e != nil {
+			err = e
+			continue
+		}
+		changed++
+	}
+	if flag {
+		if e := setForceDark(b.stateFile(), false); e != nil {
+			return changed, e
+		}
+		changed++
+	}
+	return changed, err
+}
+
+// openProfiles lists the profiles that had a window when the browser last wrote its state.
+func openProfiles(file string) []string {
+	data, err := os.ReadFile(file)
+	if err != nil {
+		return nil
+	}
+	var state struct {
+		Profile struct {
+			Open []string `json:"last_active_profiles"`
+		} `json:"profile"`
+	}
+	json.Unmarshal(data, &state)
+	return state.Profile.Open
+}
+
+// expectRestart makes the browser bring back all windows of all these profiles at its next start,
+// the way it does after it updates itself.
+func expectRestart(file string, open []string) error {
+	if err := editJSON(file, []string{"was", "restarted"}, true); err != nil {
+		return err
+	}
+	if len(open) == 0 || len(openProfiles(file)) >= len(open) {
+		return nil
+	}
+	return editJSON(file, []string{"profile", "last_active_profiles"}, open)
 }
 
 func readProfiles(file string) []Profile {
@@ -216,29 +376,4 @@ func readProfiles(file string) []Profile {
 		return cmp.Or(cmp.Compare(x, y), strings.Compare(a.Name, b.Name))
 	})
 	return out
-}
-
-// findProfile tells which profile an extension runs in. An extension cannot see that itself, so it
-// stores a random mark and this looks for the folder that holds it.
-func (b Browser) findProfile(profiles []Profile, mark string) string {
-	if len(mark) < 16 {
-		return ""
-	}
-	for _, p := range profiles {
-		found := false
-		filepath.WalkDir(b.helperStore(p.Dir), func(f string, d fs.DirEntry, err error) error {
-			if err != nil || d.IsDir() || !slices.Contains([]string{".log", ".ldb"}, filepath.Ext(f)) {
-				return nil
-			}
-			if data, err := os.ReadFile(f); err == nil && bytes.Contains(data, []byte(mark)) {
-				found = true
-				return filepath.SkipAll
-			}
-			return nil
-		})
-		if found {
-			return p.Dir
-		}
-	}
-	return ""
 }

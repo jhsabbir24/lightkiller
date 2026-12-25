@@ -66,6 +66,7 @@ type engine struct {
 	workedMs   int
 	recent     []string
 	flags      map[string]bool // browser exe -> recolours pages itself
+	states     stateReader
 	taskbarMsg uint32
 }
 
@@ -116,7 +117,7 @@ func runEngine() {
 	}
 	defer windows.CloseHandle(mutex)
 
-	e := &engine{s: loadSettings(), shown: identity, target: identity, flags: map[string]bool{}, included: true}
+	e := &engine{s: loadSettings(), shown: identity, target: identity, flags: map[string]bool{}, states: newStateReader(), included: true}
 	if pMagInitialize.Find() != nil {
 		e.failed = true
 	} else if r, _, _ := pMagInitialize.Call(); r == 0 {
@@ -254,16 +255,9 @@ func (e *engine) handle(r request) {
 			e.save()
 			logLine("%.60q favorite=%t (%.40q)", r.Place, r.Dark, r.Via)
 		}
-	case "helper":
-		if !slices.Contains(e.s.Helpers, r.Via) {
-			e.s.Helpers = append(e.s.Helpers, r.Via)
-			if strings.Contains(r.Via, "/") { // someone added the helper to this profile by hand
-				e.s.setFavorite(r.Via, true)
-			}
-			e.save()
-		}
-		logLine("helper connected: %.60q", r.Via)
-		e.readBrowserFlags()
+	case "reopen":
+		reopenLater(r.Place)
+		return
 	case "quit":
 		call("PostMessageW", e.hwnd, 0x10, 0, 0)
 		return
@@ -463,13 +457,13 @@ func (e *engine) tick() {
 	e.ticks++
 	if e.ticks%(5000/tickMs) == 0 {
 		e.readBrowserFlags()
-		e.dropBrowserFlags()
 		if !e.failed && e.shown == e.target {
 			if m, ok := getEffect(); ok && !near(m, e.shown) {
 				setEffect(e.shown) // the graphics driver was reset
 			}
 		}
 	}
+	e.darkenBrowsers()
 	e.count()
 	e.breakReminder()
 	on := e.s.On && !e.paused() && e.s.scheduledOn(time.Now())
@@ -545,22 +539,42 @@ func (e *engine) breakReminder() {
 
 func (e *engine) readBrowserFlags() {
 	for _, b := range darkBrowsers {
-		e.flags[b.Exe] = forceDarkOn(b.stateFile()) || helperRunning(b.ID)
+		st := e.states.read(b)
+		e.flags[b.Exe] = st.flag || slices.ContainsFunc(st.profiles, func(p Profile) bool { return p.Dark })
 	}
 }
 
-// dropBrowserFlags switches off the browser's own dark setting, which version 1.0 used, once the
-// helper has taken over and the browser is closed. That setting darkens every profile, also the
-// ones that are not favorites. Where the helper runs, it already keeps the setting from showing.
-func (e *engine) dropBrowserFlags() {
+// darkenBrowsers brings every closed browser in line with the settings.
+func (e *engine) darkenBrowsers() {
+	on := e.s.pagesOn(time.Now())
 	for _, b := range darkBrowsers {
-		if slices.Contains(e.s.Helpers, b.ID) && forceDarkOn(b.stateFile()) && !isRunning(b.Exe) {
-			err := setForceDark(b.stateFile(), false)
-			logLine("%s: own dark setting put back: %v", b.ID, err)
+		if b.running() {
+			continue
+		}
+		n, err := e.states.apply(b, e.s, on)
+		if err != nil && e.states.failed[b.ID] != err.Error() {
+			logLine("%s: %v", b.ID, err)
+			e.states.failed[b.ID] = err.Error()
+		}
+		if n > 0 {
+			logLine("%s: pages dark=%t, %d changes", b.ID, on, n)
+		}
+		if err == nil && slices.Contains(e.s.BrowserFlags, b.ID) {
 			e.s.BrowserFlags = slices.DeleteFunc(slices.Clone(e.s.BrowserFlags), func(x string) bool { return x == b.ID })
 			e.save()
 		}
 	}
+}
+
+// waiting is the first open browser that has to reopen before it matches the settings.
+func (e *engine) waiting() (Browser, bool) {
+	on := e.s.pagesOn(time.Now())
+	for _, b := range darkBrowsers {
+		if b.waits(e.states, e.s, on) {
+			return b, true
+		}
+	}
+	return Browser{}, false
 }
 
 func recentFile() string { return filepath.Join(dataDir(), "recent.json") }
@@ -630,6 +644,10 @@ func (e *engine) menu() {
 		add(uintptr(10+i), e.t("theme_"+name), e.s.Theme == name)
 	}
 	line()
+	waiting, waits := e.waiting()
+	if waits {
+		add(7, strings.ReplaceAll(e.t("reopenTitle"), "{b}", waiting.short()), false)
+	}
 	add(5, e.t("menuSettings"), false)
 	add(6, e.t("menuQuit"), false)
 	var p struct{ X, Y int32 }
@@ -649,6 +667,10 @@ func (e *engine) menu() {
 		openUI()
 	case id == 6:
 		call("DestroyWindow", e.hwnd)
+	case id == 7:
+		if messageBox(uiTitle, strings.ReplaceAll(e.t("reopenAsk"), "{b}", waiting.short()), windows.MB_OKCANCEL|windows.MB_ICONINFORMATION) == 1 {
+			reopenLater(waiting.ID)
+		}
 	case id >= 10:
 		e.set("menu or shortcut", `{"theme":"`+themeOrder[id-10]+`"}`)
 		e.update()
@@ -662,6 +684,9 @@ func (e *engine) toggle() {
 	}
 	e.set("menu or shortcut", fmt.Sprintf(`{"on":%t}`, !e.s.On))
 	e.update()
+	if b, ok := e.waiting(); ok {
+		e.balloon(strings.ReplaceAll(e.t("reopenTitle"), "{b}", b.short()), e.t("reopenText"))
+	}
 }
 
 // ---------- Shortcuts: Ctrl+Alt+... ----------

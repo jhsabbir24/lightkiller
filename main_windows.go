@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"strings"
 	"time"
 
 	"golang.org/x/sys/windows"
@@ -16,8 +17,7 @@ func main() {
 	if len(os.Args) > 1 {
 		arg = os.Args[1]
 	}
-	if isHostCall(arg) {
-		runHost()
+	if strings.HasPrefix(arg, "chrome-extension://") { // a browser still looking for the helper of version 1.2
 		return
 	}
 	switch arg {
@@ -42,6 +42,10 @@ func main() {
 		fmt.Printf("alive=%t active=%t paused=%t failed=%t look=%d\n", st != 0, st&1 != 0, st&2 != 0, st&4 != 0, st>>4&7)
 	case "--browsers":
 		listForSupport()
+	case "--reopen": // LightKiller.exe --reopen chrome
+		if len(os.Args) < 3 || !reopenNow(os.Args[2]) {
+			os.Exit(1)
+		}
 	case "--check":
 		os.Exit(selfCheck())
 	case "--portable":
