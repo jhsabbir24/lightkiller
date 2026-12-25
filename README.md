@@ -13,7 +13,7 @@ Optional: a full-screen colour filter with six themes, and rules for single apps
 
 ## Install
 
-Run `LightKiller-Setup.exe`. No admin rights are needed. The file is not code signed, so Windows may show a SmartScreen warning. Remove it from Windows Settings > Apps.
+Download and run [`LightKiller-Setup.exe`](download/LightKiller-Setup.exe). No admin rights are needed. The file is not code signed, so Windows may show a SmartScreen warning. Remove it from Windows Settings > Apps.
 
 Needs Windows 10 or 11 (64-bit) and the Microsoft Edge WebView2 Runtime, which Windows 11 includes.
 
