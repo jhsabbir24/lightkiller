@@ -150,32 +150,38 @@ chrome.storage.onChanged.addListener((c) => (c.on || c.builtIn || c.offSites) &&
 /* ---------- The LightKiller app decides when it is dark ---------- */
 
 let port = null;
+let linking = false;
 let tries = 0;
 
-function link() {
-  if (port) return;
+async function link() {
+  if (port || linking) return;
+  linking = true;
+  // The app looks for this mark on the disk to learn which profile this is.
+  const mark = crypto.randomUUID();
+  await chrome.storage.local.set({mark});
+  linking = false;
   const p = (port = chrome.runtime.connectNative('com.lightkiller.host'));
   p.onMessage.addListener((m) => {
     tries = 0;
-    if (m.version !== chrome.runtime.getManifest().version && !reloaded) {
-      reloaded = true;
-      chrome.storage.session.set({reloaded}).then(() => chrome.runtime.reload()); // the app was updated, and this folder with it
+    if (m.version !== chrome.runtime.getManifest().version && m.version !== triedVersion) {
+      triedVersion = m.version; // the app was updated, and this folder with it
+      chrome.storage.local.set({triedVersion}).then(() => chrome.runtime.reload());
       return;
     }
-    chrome.storage.local.set({linked: true, on: m.on, builtIn: m.builtIn});
+    chrome.storage.local.set({linked: true, on: m.on, main: m.main, own: m.own, profile: m.profile, builtIn: m.builtIn});
   });
   p.onDisconnect.addListener(() => {
     const missing = /not found/i.test(chrome.runtime.lastError?.message || '');
     port = null;
-    chrome.storage.local.set(missing ? {linked: false, on: false} : {linked: false});
+    chrome.storage.local.set(missing ? {linked: false, on: false, main: false} : {linked: false});
     if (tries++ < 5) setTimeout(link, 3000); // the app is being updated
   });
-  p.postMessage({browser: /Edg\//.test(navigator.userAgent) ? 'edge' : navigator.brave ? 'brave' : /Vivaldi/.test(navigator.userAgent) ? 'vivaldi' : 'chrome'});
+  p.postMessage({mark, browser: /Edg\//.test(navigator.userAgent) ? 'edge' : navigator.brave ? 'brave' : /Vivaldi/.test(navigator.userAgent) ? 'vivaldi' : 'chrome'});
 }
 
-let reloaded = false;
-chrome.storage.session.get('reloaded').then((x) => {
-  reloaded = !!x.reloaded;
+let triedVersion = '';
+chrome.storage.local.get('triedVersion').then((x) => {
+  triedVersion = x.triedVersion || '';
   link();
 });
 chrome.alarms.create('link', {periodInMinutes: 1});

@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"math"
+	"slices"
 	"strings"
 	"time"
 )
@@ -29,9 +30,12 @@ type Settings struct {
 	Lang          string            `json:"lang"`
 	Rules         map[string]string `json:"rules"` // exe name -> dark, soft, off, invert
 
+	Favorites []string `json:"favorites"` // the browser profiles that go dark, such as "chrome/Profile 2"
+	Light     []string `json:"light"`     // browsers and favorites switched to light for now
+
 	SavedTheme   *SavedTheme `json:"savedTheme,omitempty"`   // Windows theme before the app changed it
 	BrowserFlags []string    `json:"browserFlags,omitempty"` // browsers whose dark flag version 1.0 turned on
-	Helpers      []string    `json:"helpers,omitempty"`      // browsers that have had the helper extension connected
+	Helpers      []string    `json:"helpers,omitempty"`      // browsers and profiles that have had the helper extension connected
 }
 
 type SavedTheme struct {
@@ -44,7 +48,31 @@ func defaultSettings() Settings {
 		On: true, Mode: "normal", Theme: "charcoal", Brightness: 100, Warmth: 0, Contrast: 100,
 		Schedule: "always", From: "18:00", To: "07:00", City: "dhaka",
 		WinTheme: true, FullscreenOff: true, BreakMin: 20, Autostart: true, Lang: "en",
-		Rules: map[string]string{},
+		Rules: map[string]string{}, Favorites: []string{}, Light: []string{},
+	}
+}
+
+// darkIn tells whether a browser profile follows the main switch. In Chrome only favorites do.
+func (s Settings) darkIn(browser, profile string) bool {
+	p := place(browser, profile)
+	if !hasProfiles(browser) {
+		return !slices.Contains(s.Light, browser)
+	}
+	return !slices.Contains(s.Light, browser) && !slices.Contains(s.Light, p) && (profile == "" || slices.Contains(s.Favorites, p))
+}
+
+func (s *Settings) setFavorite(place string, on bool) {
+	s.setDarkIn(place, true)
+	s.Favorites = slices.DeleteFunc(slices.Clone(s.Favorites), func(x string) bool { return x == place })
+	if on {
+		s.Favorites = append(s.Favorites, place)
+	}
+}
+
+func (s *Settings) setDarkIn(place string, dark bool) {
+	s.Light = slices.DeleteFunc(slices.Clone(s.Light), func(x string) bool { return x == place })
+	if !dark {
+		s.Light = append(s.Light, place)
 	}
 }
 
@@ -87,6 +115,12 @@ func (s *Settings) normalize() {
 		}
 	}
 	s.Rules = rules
+	if s.Favorites == nil {
+		s.Favorites = []string{}
+	}
+	if s.Light == nil {
+		s.Light = []string{}
+	}
 }
 
 // merge applies a partial JSON object on top of the current settings.
