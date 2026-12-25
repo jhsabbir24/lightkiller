@@ -40,6 +40,8 @@ func main() {
 	case "--status":
 		st := engineStatus()
 		fmt.Printf("alive=%t active=%t paused=%t failed=%t look=%d\n", st != 0, st&1 != 0, st&2 != 0, st&4 != 0, st>>4&7)
+	case "--browsers":
+		listForSupport()
 	case "--check":
 		os.Exit(selfCheck())
 	case "--portable":

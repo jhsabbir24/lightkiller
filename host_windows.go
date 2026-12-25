@@ -4,6 +4,7 @@ import (
 	"embed"
 	"encoding/binary"
 	"encoding/json"
+	"fmt"
 	"io"
 	"io/fs"
 	"os"
@@ -96,6 +97,10 @@ func runHost() {
 		for {
 			q, err := readHost(os.Stdin)
 			if err != nil {
+				if err != io.EOF { // EOF is the browser closing
+					logLine("browser link: %v", err)
+					fmt.Fprintln(os.Stderr, "browser link:", err)
+				}
 				return
 			}
 			requests <- q
@@ -145,8 +150,7 @@ func runHost() {
 			continue
 		}
 		state := states.read(*br)
-		if hasProfiles(br.ID) && profile.Dir == "" && tries < 40 {
-			tries++
+		if tries++; hasProfiles(br.ID) && profile.Dir == "" && (tries < 40 || tries%20 == 0 && tries < 2000) { // a new profile takes a while to be listed
 			dir := br.findProfile(state.profiles, mark)
 			if added := slices.DeleteFunc(slices.Clone(state.profiles), func(p Profile) bool { return !p.Added }); dir == "" && tries > 6 && len(added) == 1 {
 				dir = added[0].Dir

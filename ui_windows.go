@@ -52,6 +52,7 @@ type browserInfo struct {
 	Name   string `json:"name"`
 	Linked bool   `json:"linked"` // the helper extension is connected
 	Dark   bool   `json:"dark"`   // follows the main switch
+	Own    bool   `json:"own"`    // its own dark setting is still on, for every profile
 
 	Profiles []profileInfo `json:"profiles"` // Chrome only
 }
@@ -75,11 +76,13 @@ func listBrowsers(s Settings) []browserInfo {
 			continue
 		}
 		info := browserInfo{ID: b.ID, Name: b.Name, Linked: helperRunning(b.ID), Dark: !slices.Contains(s.Light, b.ID), Profiles: []profileInfo{}}
+		state := browserStates.read(b)
+		info.Own = state.dark
 		if !hasProfiles(b.ID) {
 			out = append(out, info)
 			continue
 		}
-		for _, p := range browserStates.read(b).profiles {
+		for _, p := range state.profiles {
 			linked := helperRunning(place(b.ID, p.Dir))
 			info.Profiles = append(info.Profiles, profileInfo{p.Dir, p.Name, p.Email, p.Added || linked, linked, !slices.Contains(s.Light, place(b.ID, p.Dir)), slices.Contains(s.Favorites, place(b.ID, p.Dir))})
 		}

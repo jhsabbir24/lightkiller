@@ -549,11 +549,12 @@ func (e *engine) readBrowserFlags() {
 	}
 }
 
-// dropBrowserFlags puts back what version 1.0 changed, once the helper has taken over and the
-// browser is closed. Until then the helper keeps the old setting from showing.
+// dropBrowserFlags switches off the browser's own dark setting, which version 1.0 used, once the
+// helper has taken over and the browser is closed. That setting darkens every profile, also the
+// ones that are not favorites. Where the helper runs, it already keeps the setting from showing.
 func (e *engine) dropBrowserFlags() {
 	for _, b := range darkBrowsers {
-		if slices.Contains(e.s.BrowserFlags, b.ID) && slices.Contains(e.s.Helpers, b.ID) && !isRunning(b.Exe) {
+		if slices.Contains(e.s.Helpers, b.ID) && forceDarkOn(b.stateFile()) && !isRunning(b.Exe) {
 			err := setForceDark(b.stateFile(), false)
 			logLine("%s: own dark setting put back: %v", b.ID, err)
 			e.s.BrowserFlags = slices.DeleteFunc(slices.Clone(e.s.BrowserFlags), func(x string) bool { return x == b.ID })

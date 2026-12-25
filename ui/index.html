@@ -119,6 +119,7 @@ input:checked + .mode, input:checked + .tile { box-shadow: 0 0 0 2px var(--lime)
 .web > .row { padding-top: 0; }
 .web .row h2 { margin: 0; }
 .web h3 { margin: 20px 0 0; font-size: 15px; font-weight: 600; }
+.web > .inset { margin: 6px 0 0; padding: 12px 15px; }
 .web .table.dim { opacity: .55; }
 .who { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .who > span:last-child { min-width: 0; }
@@ -396,6 +397,7 @@ const T = {
   webOn: ['Chrome-এ শুধু পছন্দের প্রোফাইল ডার্ক হয়, বাকিগুলো যেমন আছে তেমনই থাকে', 'In Chrome only your favorite profiles go dark. All others stay as they are.'],
   webOff: ['ডার্ক মোড এখন বন্ধ। নিচের সুইচগুলো ডার্ক চালু করলে কাজ করবে।', 'Dark mode is off now. These switches apply when it is on.'],
   webAllText: ['বন্ধ করলে শুধু {b} আলো হবে, Windows ডার্ক থাকবে', 'Switch off to make only {b} light. Windows stays dark.'],
+  ownOn: ['{b}-এর পুরোনো ডার্ক সেটিং এখনো সব প্রোফাইলে চালু। বাকি প্রোফাইল আবার আলো করতে {b} একবার পুরো বন্ধ করুন (⋮ > Exit)।', 'The old dark setting of {b} is still on in every profile. Close {b} once (⋮ > Exit) and your other profiles go back to light.'],
   favs: ['পছন্দের প্রোফাইল', 'Favorites'], others: ['বাকি প্রোফাইল', 'Other profiles'],
   noFavs: ['এখনো কোনো পছন্দের প্রোফাইল নেই। নিচ থেকে যোগ করুন।', 'No favorites yet. Add the profiles you want dark from the list below.'],
   findP: ['নাম বা ইমেইল দিয়ে খুঁজুন', 'Search by name or email'], noFind: ['কিছু পাওয়া যায়নি', 'Nothing found'],
@@ -507,6 +509,7 @@ function buildWeb(live) {
     const card = el('div', { className: 'card web' }, el('div', { className: 'row' }, el('span', {}, el('h2', { textContent: short }), el('small', { textContent: t('webAllText', { b: short }) })),
       many(b) || b.linked ? toggle(short, b.dark, (on) => change(setPlace(b.id, on))) : button(t('setUp'), '', () => startSetup(b))));
     if (!many(b)) return card;
+    if (b.own && b.linked) card.append(el('p', { className: 'inset', textContent: t('ownOn', { b: short }) }));
     card.append(el('h3', { textContent: t('favs') }));
     if (!list.length) card.append(el('p', { className: 'sub', textContent: t('noFavs') }));
     else card.append(el('div', { className: 'table' + (b.dark ? '' : ' dim') }, ...list.map((p) => {
