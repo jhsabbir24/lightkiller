@@ -72,7 +72,9 @@ h2 { margin: 0; font-size: 17px; font-weight: 600; }
 .legend i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 3px; background: var(--lime); }
 .legend i.l { background: #7b847c; }
 .chartHead { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; font-size: 14px; }
-#chart { position: relative; display: grid; grid-template-columns: 34px repeat(7, 1fr); height: 212px; }
+.chartCard, .chartCard .inset { display: flex; flex-direction: column; }
+.chartCard .inset { flex: 1; }
+#chart { position: relative; display: grid; grid-template-columns: 34px repeat(7, 1fr); flex: 1; min-height: 212px; }
 #chart .axis { display: flex; flex-direction: column; justify-content: space-between; padding-bottom: 26px; color: var(--quiet); font-size: 12px; }
 #chart .axis span { height: 0; line-height: 0; }
 #chart .day { display: flex; flex-direction: column; align-items: center; min-width: 0; }
@@ -361,6 +363,7 @@ const T = {
   dlgOff: ['{b}-এ ডার্ক সাইট বন্ধ করুন', 'Turn off dark sites in {b}'],
   step1: ['অন্য ট্যাবে লেখা বাকি থাকলে সেভ করে নিন।', 'Save anything unfinished in your tabs.'],
   step2: ['{b}-এর ⋮ মেনু থেকে Exit দিন।', 'Choose Exit in the ⋮ menu of {b}.'],
+  step2edge: ['{b}-এর … মেনু থেকে Close Microsoft Edge দিন।', 'Choose Close Microsoft Edge in the … menu of {b}.'],
   step3: ['বাকিটা অ্যাপ করবে, আর {b} ট্যাবসহ আবার খুলবে।', 'The app does the rest and reopens {b} with your tabs.'],
   waiting: ['{b} বন্ধ হওয়ার অপেক্ষায়', 'Waiting for {b} to close'],
   doneOn: ['হয়ে গেছে। {b}-এ এখন সব সাইট ডার্ক।', 'Done. All sites are now dark in {b}.'],
@@ -400,9 +403,10 @@ function toast(key, bad = false) {
 }
 
 async function save(patch) {
+  const e = window.event, via = e ? [e.target.closest?.('[id]')?.id, e.type, e.pointerType, e.isTrusted ? '' : 'script'].filter(Boolean).join(' ') : 'page';
   Object.assign(S.settings, patch, patch.rules ? { rules: { ...S.settings.rules, ...patch.rules } } : {});
   render();
-  const ok = await setSettings(patch);
+  const ok = await setSettings(patch, via);
   toast(ok ? 'saved' : 'notSaved', !ok);
   refresh();
 }
@@ -434,19 +438,19 @@ async function startBrowser(b, on) {
   refresh();
 }
 
-function buildPlaces() {
-  const key = JSON.stringify([S.browsers.map((b) => [b.id, b.on]), S.settings.winTheme, lang]);
+function buildPlaces(state) {
+  const key = JSON.stringify([S.browsers.map((b) => [b.id, b.on]), S.settings.winTheme, S.settings.on, state, lang]);
   if (key === browsersShown) return;
   browsersShown = key;
-  const place = (i, name, what, on, run) => {
-    const b = el('button', { className: 'place' + (on ? ' ok' : '') }, el('b', {}, icon(i), name), el('small', { textContent: what }), el('em', { textContent: t(on ? 'active' : 'inactive') }));
+  const place = (i, name, what, on, run, word = on ? 'active' : 'inactive') => {
+    const b = el('button', { className: 'place' + (on ? ' ok' : '') }, el('b', {}, icon(i), name), el('small', { textContent: what }), el('em', { textContent: t(word) }));
     b.setAttribute('aria-pressed', on);
     b.addEventListener('click', run);
     return b;
   };
   $('places').replaceChildren(
-    place('screen', 'Windows', t('apps'), S.settings.winTheme, () => save({ winTheme: !S.settings.winTheme })),
-    ...S.browsers.map((b) => place('globe', b.name.replace('Google ', ''), t('sites'), b.on, () => startBrowser(b, !b.on))));
+    place('screen', 'Windows', t('apps'), S.settings.winTheme && state === 'on1', () => save(S.settings.on ? { winTheme: !S.settings.winTheme } : { on: true, winTheme: true }), S.settings.winTheme ? { on1: 'active' }[state] || state : 'inactive'),
+    ...S.browsers.map((b) => place('globe', b.name.replace(/^(Google|Microsoft) /, ''), t('sites'), b.on, () => startBrowser(b, !b.on))));
 }
 
 const spent = (sec) => { const m = Math.floor(sec / 60); return m < 60 ? t('m', { m: num(m) }) : t('hm', { h: num(Math.floor(m / 60)), m: num(m % 60) }); };
@@ -481,7 +485,7 @@ function buildDialog() {
   const done = async () => { await cancelBrowser(); refresh(); };
   $('dlgTitle').textContent = t(wanted ? 'dlgOn' : 'dlgOff', v);
   if (state === 'waiting') {
-    $('dlgBody').replaceChildren(el('ol', {}, ...['step1', 'step2', 'step3'].map((k) => el('li', { textContent: t(k, v) }))),
+    $('dlgBody').replaceChildren(el('ol', {}, ...['step1', id === 'edge' ? 'step2edge' : 'step2', 'step3'].map((k) => el('li', { textContent: t(k, v) }))),
       el('p', { className: 'wait' }, el('span', { className: 'spin' }), t('waiting', v)));
     $('dlgActs').replaceChildren(button(t('cancel'), '', done));
   } else {
@@ -553,18 +557,19 @@ function render() {
   $('mainAct').textContent = t(live ? 'pause' : st.paused ? 'resume' : 'nowDark');
   $('mainAct').disabled = !st.alive;
   $('statOn').classList.toggle('live', live);
-  $('stateWord').textContent = t({ isOn: 'on1', isPaused: 'paused1', isWaiting: 'wait1' }[h] || 'off1');
+  const state = { isOn: 'on1', isPaused: 'paused1', isWaiting: 'wait1' }[h] || 'off1';
+  $('stateWord').textContent = t(state);
   $('lightNow').textContent = num(s.brightness) + '%';
   $('warmNow').textContent = num(s.warmth) + '%';
   $('breaksNow').textContent = num(today.breaks);
   press('railOn', s.on); press('railOff', !s.on); press('railPause', st.paused);
   press('railWarm', s.warmth > 0); press('railGray', s.gray); press('railBreak', s.break);
 
-  const all = S.browsers.length + 1, on = S.browsers.filter((b) => b.on).length + (s.winTheme ? 1 : 0);
+  const all = S.browsers.length + 1, on = S.browsers.filter((b) => b.on).length + (s.winTheme && live ? 1 : 0);
   $('count').textContent = t('placesOf', { a: num(all), b: num(on) });
   $('planText').textContent = s.schedule === 'sun' ? t('planSun', { c: pick(CITIES[s.city]) }) : s.schedule === 'hours' ? t('planHours', { a: num(s.from), b: num(s.to) }) : t('planAlways');
   $('breakState').textContent = s.break ? t('breakEvery', { n: num(s.breakMin) }) : t('breakNone');
-  buildPlaces(); buildChart(); buildDialog(); buildRules();
+  buildPlaces(state); buildChart(); buildDialog(); buildRules();
 }
 
 let asking = 0;

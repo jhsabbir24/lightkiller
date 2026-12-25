@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 	"unsafe"
 
@@ -214,21 +215,55 @@ func idleSeconds() uint32 {
 	return (uint32(now) - li.Time) / 1000
 }
 
-func isRunning(exe string) bool {
+func processIDs(exe string) (ids []uint32) {
 	snap, err := windows.CreateToolhelp32Snapshot(windows.TH32CS_SNAPPROCESS, 0)
 	if err != nil {
-		return false
+		return nil
 	}
 	defer windows.CloseHandle(snap)
 	e := windows.ProcessEntry32{}
 	e.Size = uint32(unsafe.Sizeof(e))
 	for err = windows.Process32First(snap, &e); err == nil; err = windows.Process32Next(snap, &e) {
 		if strings.EqualFold(windows.UTF16ToString(e.ExeFile[:]), exe) {
-			return true
+			ids = append(ids, e.ProcessID)
 		}
 	}
-	return false
+	return ids
 }
+
+var (
+	enumExe   string
+	enumFound bool
+	enumProc  = windows.NewCallback(func(hwnd, _ uintptr) uintptr {
+		if call("IsWindowVisible", hwnd) != 0 && call("GetWindowTextLengthW", hwnd) > 0 && exeOf(hwnd) == enumExe {
+			enumFound = true
+			return 0
+		}
+		return 1
+	})
+	enumLock sync.Mutex
+)
+
+// hasWindow tells whether the program has a window open, minimised ones included.
+func hasWindow(exe string) bool {
+	enumLock.Lock()
+	defer enumLock.Unlock()
+	enumExe, enumFound = strings.ToLower(exe), false
+	call("EnumWindows", enumProc, 0)
+	return enumFound
+}
+
+// endProcesses ends what is left of a program that has no window any more.
+func endProcesses(exe string) {
+	for _, pid := range processIDs(exe) {
+		if h, err := windows.OpenProcess(windows.PROCESS_TERMINATE, false, pid); err == nil {
+			windows.TerminateProcess(h, 0)
+			windows.CloseHandle(h)
+		}
+	}
+}
+
+func isRunning(exe string) bool { return len(processIDs(exe)) > 0 }
 
 func messageBox(title, text string, flags uint32) int32 {
 	r, _ := windows.MessageBox(0, utf16(text), utf16(title), flags|windows.MB_SETFOREGROUND)

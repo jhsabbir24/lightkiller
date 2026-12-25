@@ -103,9 +103,13 @@ func setBrowser(id string, on bool) error {
 	stop := make(chan struct{})
 	job.ID, job.State, job.stop = id, "waiting", stop
 	go func() {
-		wasOpen := false
+		wasOpen, noWindow := false, 0
 		for isRunning(b.Exe) {
-			wasOpen = true
+			if hasWindow(b.Exe) {
+				wasOpen, noWindow = true, 0
+			} else if noWindow++; noWindow == 6 {
+				endProcesses(b.Exe) // Edge and Chrome can stay in memory after their last window closes
+			}
 			select {
 			case <-stop:
 				return
@@ -196,7 +200,7 @@ func runUI() {
 	dwmapi.NewProc("DwmSetWindowAttribute").Call(uintptr(w.Window()), 20, uintptr(unsafe.Pointer(&dark)), 4)
 	w.SetSize(int(scale(640)), int(scale(520)), webview2.HintMin)
 	w.Bind("getState", uiState)
-	w.Bind("setSettings", func(patch json.RawMessage) bool { return sendEngine(request{Set: patch}) })
+	w.Bind("setSettings", func(patch json.RawMessage, via string) bool { return sendEngine(request{Set: patch, Via: via}) })
 	w.Bind("pauseFor", func(min int) bool { return sendEngine(request{Cmd: "pause", Min: min}) })
 	w.Bind("setBrowser", setBrowser)
 	w.Bind("cancelBrowser", cancelBrowser)

@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"syscall"
 	"time"
@@ -169,12 +170,21 @@ func removeTree(dir string) (err error) {
 			}
 			err = fmt.Errorf("%s is still there", dir)
 		}
+		var dirs []string // RemoveAll gives up on redirected folders, plain removal does not
 		filepath.WalkDir(dir, func(p string, d os.DirEntry, werr error) error {
-			if werr == nil && !d.IsDir() {
+			if werr != nil {
+				return nil
+			}
+			if d.IsDir() {
+				dirs = append(dirs, p)
+			} else {
 				os.Remove(p)
 			}
 			return nil
 		})
+		for _, d := range slices.Backward(dirs) {
+			os.Remove(d)
+		}
 		time.Sleep(400 * time.Millisecond)
 	}
 	return err

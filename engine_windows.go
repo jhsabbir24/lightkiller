@@ -102,6 +102,7 @@ type request struct {
 	Set json.RawMessage `json:"set"`
 	Cmd string          `json:"cmd"`
 	Min int             `json:"min"`
+	Via string          `json:"via"` // what was pressed, for the log
 }
 
 func runEngine() {
@@ -245,7 +246,7 @@ func (e *engine) handle(r request) {
 		return
 	}
 	if len(r.Set) > 0 {
-		e.set("window", string(r.Set))
+		e.set(fmt.Sprintf("window %.40q", r.Via), string(r.Set))
 	}
 	e.update()
 }

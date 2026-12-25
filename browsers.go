@@ -17,6 +17,7 @@ type Browser struct {
 
 var darkBrowsers = []Browser{
 	{"chrome", "Google Chrome", "chrome.exe", `Google/Chrome/User Data`},
+	{"edge", "Microsoft Edge", "msedge.exe", `Microsoft/Edge/User Data`},
 	{"brave", "Brave", "brave.exe", `BraveSoftware/Brave-Browser/User Data`},
 	{"vivaldi", "Vivaldi", "vivaldi.exe", `Vivaldi/User Data`},
 }

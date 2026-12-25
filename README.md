@@ -3,7 +3,7 @@
 Dark mode for the whole Windows PC, made for people who work at night.
 
 - **One switch** turns on the Windows dark theme for the taskbar, Explorer and every app that supports it.
-- **Dark websites** in Chrome, Brave and Vivaldi through the browser's own "Auto Dark Mode for Web Contents" setting. Photos and videos keep their colours, and no extension is needed.
+- **Dark websites** in Chrome, Edge, Brave and Vivaldi through the browser's own "Auto Dark Mode for Web Contents" setting. Photos and videos keep their colours, and no extension is needed.
 - **Eye comfort**: brightness, warm light, greyscale and eye break reminders.
 - **Schedule**: always, sunset to sunrise, or your own hours.
 - **Overview** with dark hours for the last seven days. The record stays on the PC.
@@ -28,7 +28,7 @@ Needs Windows 10 or 11 (64-bit) and the Microsoft Edge WebView2 Runtime, which W
 
 ## Limits
 
-- Edge and Firefox only darken sites that have their own dark mode.
+- Firefox and Opera only darken sites that have their own dark mode.
 - Apps without a dark mode stay light unless you give them a rule.
 
 ## Build
