@@ -214,23 +214,50 @@ func TestProfiles(t *testing.T) {
 	root := t.TempDir()
 	t.Setenv("LOCALAPPDATA", root)
 	b := darkBrowsers[0]
-	os.MkdirAll(b.helperStore("Profile 2"), 0o755)
-	os.WriteFile(b.stateFile(), []byte(`{"profile":{"info_cache":{"Profile 2":{"name":"Work","user_name":"w@x.y"},"Default":{"name":"Me"},"../bad":{"name":"no"},"Profile 9":{"name":""}},"profiles_order":["Profile 2","Default"]}}`), 0o600)
-	r := stateReader{}
+	prefs := `{"a":{"big":12345678901234567890},"webkit":{"webprefs":{"force_dark_mode_enabled":true,"x":1}}}`
+	for dir, text := range map[string]string{"Profile 2": prefs, "Default": `{"b":"<é>"}`, "Profile 9": `{"webkit":{}}`} {
+		os.MkdirAll(b.profileDir(dir), 0o755)
+		os.WriteFile(b.prefsFile(dir), []byte(text), 0o600)
+	}
+	os.WriteFile(b.stateFile(), []byte(`{"browser":{"enabled_labs_experiments":["enable-force-dark@1"]},"profile":{"last_active_profiles":["Default"],"info_cache":{"Profile 2":{"name":"Work","user_name":"w@x.y"},"Default":{"name":"Me"},"../bad":{"name":"no"},"Never opened":{"name":"no"},"Profile 9":{"name":""}},"profiles_order":["Profile 2","Default"]}}`), 0o600)
+	r := newStateReader()
 	got := r.read(b).profiles
 	want := []Profile{{"Profile 2", "Work", "w@x.y", true}, {"Default", "Me", "", false}, {"Profile 9", "Profile 9", "", false}}
 	if !slices.Equal(got, want) {
 		t.Fatalf("%+v", got)
 	}
-	mark := "0123456789abcdef-mark"
-	if d := b.findProfile(got, mark); d != "" {
-		t.Error(d)
-	}
-	os.WriteFile(filepath.Join(b.helperStore("Profile 2"), "000003.log"), []byte("xx"+mark+"yy"), 0o600)
-	if d := b.findProfile(got, mark); d != "Profile 2" {
-		t.Error(d)
-	}
+
 	s := defaultSettings()
+	if todo, flag := r.read(b).todo(b, s, false); len(todo) != 1 || flag {
+		t.Error("an experiment that the user switched on stays", todo, flag)
+	}
+	s.setFavorite("chrome/Default", true)
+	if n, err := r.apply(b, s, true); n != 3 || err != nil {
+		t.Error("apply", n, err)
+	}
+	st := r.read(b)
+	if st.flag || st.profiles[0].Dark || !st.profiles[1].Dark || st.profiles[2].Dark {
+		t.Errorf("%+v", st)
+	}
+	if n, _ := r.apply(b, s, true); n != 0 {
+		t.Error("nothing left to do", n)
+	}
+	r.apply(b, s, false)
+	if r.read(b).profiles[1].Dark {
+		t.Error("switched off")
+	}
+	if data, _ := os.ReadFile(b.prefsFile("Profile 2")); string(data) != `{"a":{"big":12345678901234567890},"webkit":{"webprefs":{"x":1}}}` {
+		t.Errorf("file changed: %s", data)
+	}
+	if err := expectRestart(b.stateFile(), []string{"Default", "Profile 2"}); err != nil || len(openProfiles(b.stateFile())) != 2 {
+		t.Error("restart", err)
+	}
+	os.WriteFile(b.prefsFile("Default"), []byte(`null`), 0o600)
+	if n, err := r.apply(b, s, true); n != 0 || err == nil {
+		t.Error("a broken file must be left alone")
+	}
+
+	s = defaultSettings()
 	if s.darkIn("chrome", "Profile 2") {
 		t.Error("only favorites go dark")
 	}

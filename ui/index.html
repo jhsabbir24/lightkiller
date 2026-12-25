@@ -115,6 +115,11 @@ select, input[type=time] { padding: 8px 13px; border: 1px solid var(--line); bor
 input:checked + .mode, input:checked + .tile { box-shadow: 0 0 0 2px var(--lime); }
 .table { margin-top: 14px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
 .table .row { padding: 10px 16px; }
+#waits { position: sticky; top: 0; z-index: 2; }
+.waits { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 16px; border: 1px solid var(--lime); }
+.waits b, .waits small { display: block; }
+.waits small { margin-top: 3px; }
+.waits .btn { flex: none; }
 .web { margin-bottom: 16px; }
 .web > .row { padding-top: 0; }
 .web .row h2 { margin: 0; }
@@ -137,19 +142,7 @@ input:checked + .mode, input:checked + .tile { box-shadow: 0 0 0 2px var(--lime)
 .keys dd { margin: 0; color: var(--quiet); }
 .acts { display: flex; justify-content: flex-end; gap: 10px; }
 .warn { margin: 0 0 16px; box-shadow: inset 0 0 0 1px var(--bad); }
-dialog { width: min(470px, calc(100vw - 40px)); padding: 26px; border: 1px solid var(--line); border-radius: 24px; background: var(--card); color: var(--fg); }
-dialog::backdrop { background: rgb(0 0 0 / .62); }
-dialog h2 { margin: 0 0 12px; font-size: 20px; line-height: 1.4; }
-dialog ol { margin: 0 0 18px; padding-left: 22px; }
-dialog li { padding: 4px 0 4px 4px; }
-.copy { display: flex; align-items: center; gap: 8px; margin: 8px 0 6px; padding: 6px 6px 6px 13px; border-radius: 14px; background: var(--inset); }
-.copy code { flex: 1; min-width: 0; overflow-wrap: anywhere; font: 13px/1.45 Consolas, monospace; user-select: all; }
-.copy .btn { flex: none; }
-dialog li::marker { color: var(--lime); font-weight: 600; }
-.wait { display: flex; align-items: center; gap: 11px; margin: 0 0 20px; padding: 12px 15px; border-radius: 14px; background: var(--inset); }
 .tick { color: var(--good); }
-.spin { width: 17px; height: 17px; flex: none; border: 2px solid var(--edge); border-top-color: var(--lime); border-radius: 50%; animation: spin .9s linear infinite; }
-@keyframes spin { to { transform: rotate(1turn); } }
 #toast { position: fixed; left: 50%; bottom: 20px; translate: -50%; padding: 9px 20px; border-radius: 30px; background: var(--fg); color: #121512; opacity: 0; transition: opacity .16s; pointer-events: none; }
 #toast.show { opacity: 1; }
 #toast.bad { background: var(--bad); }
@@ -160,7 +153,7 @@ dialog li::marker { color: var(--lime); font-weight: 600; }
 @media (max-width: 860px) { header { flex-wrap: wrap; } nav.pill { order: 3; width: 100%; justify-content: space-between; } nav button { padding: 7px 10px; font-size: 14px; } }
 @media (max-width: 720px) { .grid, .modes { grid-template-columns: 1fr; } .themes { grid-template-columns: repeat(3, 1fr); } .slide { grid-template-columns: 96px 1fr 48px; } body { grid-template-columns: 66px 1fr; } header { padding-left: 8px; } }
 @media (max-height: 640px) { aside { gap: 12px; } }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } .spin { animation-duration: 3s; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
 <body>
@@ -199,6 +192,7 @@ dialog li::marker { color: var(--lime); font-weight: 600; }
 </aside>
 <main><div class="wrap">
   <p class="card warn" id="failed" hidden data-t="failed"></p>
+  <div id="waits" role="status"></div>
 
   <section id="page-home">
     <div class="top"><h1 id="hello"></h1><p role="status"><span id="headline"></span> · <span id="detail"></span></p></div>
@@ -308,7 +302,6 @@ dialog li::marker { color: var(--lime); font-weight: 600; }
     </div>
   </section>
 </div></main>
-<dialog id="dialog" aria-labelledby="dlgTitle"><h2 id="dlgTitle"></h2><div id="dlgBody"></div><div class="acts" id="dlgActs"></div></dialog>
 <div id="toast" role="status"></div>
 <script>
 const T = {
@@ -354,7 +347,7 @@ const T = {
   navApps: ['অ্যাপ', 'Apps'],
   navLook: ['রঙ', 'Colours'], navTime: ['সময়সূচি', 'Schedule'], navMore: ['সেটিংস', 'Settings'],
   isOn: ['ডার্ক মোড চালু', 'Dark mode is on'], isOff: ['ডার্ক মোড বন্ধ', 'Dark mode is off'], isPaused: ['কিছুক্ষণের জন্য থামানো', 'Paused'], isWaiting: ['সময়ের অপেক্ষায়', 'Waiting for its time'], isDead: ['অ্যাপ চলছে না', 'The app is not running'],
-  onText: ['Windows ও ব্রাউজার ডার্ক আছে', 'Windows and your browser are dark'], onTodo: ['Windows ডার্ক। এবার ব্রাউজারে LightKiller যোগ করুন।', 'Windows is dark. Add LightKiller to your browser to finish.'], onPlain: ['Windows ডার্ক আছে', 'Windows is dark'], offText: ['Windows আর ব্রাউজার আগের আলো থিমে আছে।', 'Windows and your browsers are back to their light look.'], modeNormal: ['সাধারণ ডার্ক', 'Ordinary dark'], modeNormalText: ['ফোনের মতো: গাঢ় পাতা, হালকা লেখা, ছবি আসল রঙে। স্ক্রিনে কোনো ফিল্টার বসে না।', 'Like on a phone: dark pages, light text, photos untouched. No filter on the screen.'],
+  onText: ['Windows ও ব্রাউজার ডার্ক আছে', 'Windows and your browser are dark'], onTodo: ['Windows ডার্ক। এবার কোন Chrome প্রোফাইল ডার্ক হবে বেছে নিন।', 'Windows is dark. Now choose the Chrome profiles that go dark.'], onPlain: ['Windows ডার্ক আছে', 'Windows is dark'], onWaits: ['Windows ডার্ক। {b} আবার খুললে শেষ।', 'Windows is dark. Reopen {b} to finish.'], offText: ['Windows আর ব্রাউজার আগের আলো থিমে আছে।', 'Windows and your browsers are back to their light look.'], modeNormal: ['সাধারণ ডার্ক', 'Ordinary dark'], modeNormalText: ['ফোনের মতো: গাঢ় পাতা, হালকা লেখা, ছবি আসল রঙে। স্ক্রিনে কোনো ফিল্টার বসে না।', 'Like on a phone: dark pages, light text, photos untouched. No filter on the screen.'],
   pausedText: ['আর {n} মিনিট পর নিজে চালু হবে', 'Turns back on in {n} minutes'], waitSun: ['সূর্যাস্তে নিজে চালু হবে', 'Turns on at sunset'], waitHours: ['{t} টায় নিজে চালু হবে', 'Turns on at {t}'], deadText: ['Start মেনু থেকে LightKiller আবার খুলুন', 'Open LightKiller again from the Start menu'],
   pause: ['৩০ মিনিট থামান', 'Pause 30 min'], resume: ['এখনই চালু করুন', 'Resume now'],
   failed: ['Windows রঙ বদলাতে দিচ্ছে না। Windows Magnifier বা অন্য কোনো স্ক্রিন ফিল্টার অ্যাপ চালু থাকলে সেটা বন্ধ করে আবার চেষ্টা করুন।', 'Windows refused the colour change. If Windows Magnifier or another screen filter app is running, close it and try again.'],
@@ -386,28 +379,20 @@ const T = {
   breakEvery: ['প্রতি {n} মিনিটে', 'Every {n} minutes'],
   breakNone: ['বন্ধ', 'Off'],
 
-  dlgLinkedP: ['“{p}” যুক্ত আছে', '“{p}” is connected'], dlgAddP: ['“{p}” প্রোফাইলে LightKiller যোগ করুন', 'Add LightKiller to “{p}”'],
-  linkedText: ['এই প্রোফাইল এখন সাথে সাথে ডার্ক বা আলো হয়, {b} বন্ধ করতে হবে না।', 'This profile now goes dark and light at once. You never have to close {b}.'],
-  add1: ['{b}-এর ঠিকানার ঘরে এটা বসিয়ে Enter চাপুন:', 'Paste this into the address bar of {b} and press Enter:'],
-  add2: ['Developer mode চালু করুন।', 'Switch on Developer mode.'],
-  add3: ['Load unpacked চাপুন, Folder ঘরে এটা বসিয়ে Select Folder দিন:', 'Press Load unpacked, paste this into the Folder box and press Select Folder:'],
-  waitLink: ['{b}-এর অপেক্ষায়', 'Waiting for {b}'],
-  copyIt: ['কপি', 'Copy'], copiedIt: ['কপি হয়েছে', 'Copied'],
   madeBy: ['ডেভেলপার: Sabbir', 'Developed by Sabbir'],
   webOn: ['Chrome-এ শুধু পছন্দের প্রোফাইল ডার্ক হয়, বাকিগুলো যেমন আছে তেমনই থাকে', 'In Chrome only your favorite profiles go dark. All others stay as they are.'],
   webOff: ['ডার্ক মোড এখন বন্ধ। নিচের সুইচগুলো ডার্ক চালু করলে কাজ করবে।', 'Dark mode is off now. These switches apply when it is on.'],
   webAllText: ['বন্ধ করলে শুধু {b} আলো হবে, Windows ডার্ক থাকবে', 'Switch off to make only {b} light. Windows stays dark.'],
-  ownOn: ['{b}-এর পুরোনো ডার্ক সেটিং এখনো সব প্রোফাইলে চালু। বাকি প্রোফাইল আবার আলো করতে {b} একবার পুরো বন্ধ করুন (⋮ > Exit)।', 'The old dark setting of {b} is still on in every profile. Close {b} once (⋮ > Exit) and your other profiles go back to light.'],
+  reopen: ['{b} আবার খুলুন', 'Reopen {b}'], reopening: ['খোলা হচ্ছে', 'Reopening'],
+  waitsTitle: ['{b} আবার খুললে বদলটা দেখা যাবে', 'Reopen {b} to finish'],
+  waitsText: ['ট্যাবগুলো নিজে ফিরে আসবে। আগে অসমাপ্ত লেখা সেভ করুন আর ডাউনলোড শেষ হতে দিন। ইনকগনিটো জানালা ফিরে আসবে না।', 'Your tabs come back by themselves. First save anything you are typing and let downloads finish. Incognito windows do not come back.'],
   favs: ['পছন্দের প্রোফাইল', 'Favorites'], others: ['বাকি প্রোফাইল', 'Other profiles'],
   noFavs: ['এখনো কোনো পছন্দের প্রোফাইল নেই। নিচ থেকে যোগ করুন।', 'No favorites yet. Add the profiles you want dark from the list below.'],
   findP: ['নাম বা ইমেইল দিয়ে খুঁজুন', 'Search by name or email'], noFind: ['কিছু পাওয়া যায়নি', 'Nothing found'],
   addFav: ['যোগ করুন', 'Add'], delFav: ['পছন্দ থেকে সরান', 'Remove from favorites'],
-  pNow: ['এখন ডার্ক', 'Dark now'], pLight: ['আলো', 'Light'], pClosed: ['এখন খোলা নেই', 'Not open now'], pNoHelper: ['হেলপার যোগ করা বাকি', 'Helper not added yet'], finish: ['শেষ করুন', 'Finish setup'],
-  openP: ['এই প্রোফাইল খুলুন', 'Open this profile'], add0: ['“{p}” প্রোফাইলের জানালা খুলুন:', 'Open a window of the profile “{p}”:'],
+  pNow: ['ডার্ক', 'Dark'], pLight: ['আলো', 'Light'], pToDark: ['আবার খুললে ডার্ক হবে', 'Dark after reopening'], pToLight: ['আবার খুললে আলো হবে', 'Light after reopening'],
   favN: ['{n}টি প্রোফাইল', 'Profiles: {n}'],
-  pick: ['বেছে নিন', 'Choose profiles'],
-  setUp: ['যোগ করুন', 'Add it'], notLinked: ['যুক্ত নেই', 'Not connected'],
-  close: ['ঠিক আছে', 'OK'],
+  pick: ['বেছে নিন', 'Choose profiles'], toReopen: ['আবার খুলতে হবে', 'Reopen needed'],
   saved: ['সেভ হয়েছে', 'Saved'],
   notSaved: ['সেভ হয়নি, অ্যাপ চলছে না', 'Not saved, the app is not running'],
   onFilter: ['রঙিন ফিল্টার চালু আছে', 'The colour filter is on'],
@@ -427,7 +412,7 @@ const RADIOS = ['mode', 'schedule'];
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const icon = (id, cls = '') => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('class', 'i ' + cls); s.setAttribute('aria-hidden', 'true'); const u = document.createElementNS('http://www.w3.org/2000/svg', 'use'); u.setAttribute('href', '#' + id); s.append(u); return s; };
-let S = null, lang = 'en', langShown = '', browsersShown = '', rulesShown = '', dialogShown = '', chartShown = '', webShown = '', setup = '', copied = '', openSelect = false;
+let S = null, lang = 'en', langShown = '', browsersShown = '', rulesShown = '', waitsShown = '', chartShown = '', webShown = '', openSelect = false;
 const num = (n) => lang === 'bn' ? String(n).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]) : String(n);
 const pick = (pair) => pair[lang === 'en' ? 1 : 0];
 const t = (k, v = {}) => pick(T[k]).replace(/\{(\w)\}/g, (_, x) => v[x]);
@@ -461,7 +446,7 @@ function buildTexts() {
     return el('label', {}, input, tile);
   }));
   $('city').replaceChildren(...Object.entries(CITIES).map(([id, n]) => el('option', { value: id, textContent: pick(n) })));
-  langShown = lang; browsersShown = rulesShown = dialogShown = chartShown = webShown = '';
+  langShown = lang; browsersShown = rulesShown = waitsShown = chartShown = webShown = '';
 }
 
 function button(label, cls, run) {
@@ -472,7 +457,8 @@ function button(label, cls, run) {
 
 const favs = (b) => b.profiles.filter((p) => p.fav);
 const many = (b) => b.id === 'chrome'; // only Chrome has a list of profiles
-const lit = (b) => b.dark && b.linked && (!many(b) || favs(b).some((p) => p.linked && p.dark));
+const lit = (b) => b.now;
+const shortName = (b) => b.name.replace(/^(Google|Microsoft) /, '');
 
 async function change(send) {
   const ok = await send;
@@ -482,10 +468,30 @@ async function change(send) {
 
 function cardPressed(b) {
   if (many(b) && !favs(b).length) return page('web');
-  if (!many(b) && !b.linked) return startSetup(b);
   if (S.settings.on) return change(setPlace(b.id, !b.dark));
   setPlace(b.id, true);
   save({ on: true });
+}
+
+// Browsers read their dark setting only when they start.
+let reopening = '', reopenTimer;
+function buildWaits() {
+  const list = S.browsers.filter((b) => b.waits || b.id === reopening);
+  const key = JSON.stringify([list.map((b) => b.id), reopening, lang]);
+  if (key === waitsShown) return;
+  waitsShown = key;
+  $('waits').replaceChildren(...list.map((b) => {
+    const v = { b: shortName(b) }, busy = b.id === reopening;
+    const go = button(t(busy ? 'reopening' : 'reopen', v), 'main', async () => {
+      reopening = b.id;
+      clearTimeout(reopenTimer);
+      reopenTimer = setTimeout(() => { reopening = ''; render(); }, 6000);
+      render();
+      if (!await reopen(b.id)) { reopening = ''; toast('notSaved', true); render(); }
+    });
+    go.disabled = busy;
+    return el('div', { className: 'card waits' }, el('div', {}, el('b', { textContent: t('waitsTitle', v) }), el('small', { textContent: t('waitsText', v) })), go);
+  }));
 }
 
 const webFind = {};
@@ -503,22 +509,21 @@ function buildWeb(live) {
   };
   const who = (p, note) => el('span', { className: 'who' }, el('span', { className: 'face', textContent: [...p.name][0] }), el('span', {}, el('b', { textContent: p.name }), el('small', { textContent: [p.email, note].filter(Boolean).join(' · ') })));
   $('web').replaceChildren(...S.browsers.map((b) => {
-    const short = b.name.replace(/^(Google|Microsoft) /, ''), at = (p) => b.id + '/' + p.dir;
+    const short = shortName(b), at = (p) => b.id + '/' + p.dir;
     const list = favs(b), rest = b.profiles.filter((p) => !p.fav), q = (webFind[b.id] || '').trim().toLowerCase();
     const shown = rest.filter((p) => (p.name + ' ' + p.email).toLowerCase().includes(q));
     const card = el('div', { className: 'card web' }, el('div', { className: 'row' }, el('span', {}, el('h2', { textContent: short }), el('small', { textContent: t('webAllText', { b: short }) })),
-      many(b) || b.linked ? toggle(short, b.dark, (on) => change(setPlace(b.id, on))) : button(t('setUp'), '', () => startSetup(b))));
+      toggle(short, b.dark, (on) => change(setPlace(b.id, on)))));
     if (!many(b)) return card;
-    if (b.own && b.linked) card.append(el('p', { className: 'inset', textContent: t('ownOn', { b: short }) }));
     card.append(el('h3', { textContent: t('favs') }));
     if (!list.length) card.append(el('p', { className: 'sub', textContent: t('noFavs') }));
     else card.append(el('div', { className: 'table' + (b.dark ? '' : ' dim') }, ...list.map((p) => {
-      const word = !p.added ? 'pNoHelper' : !p.linked ? 'pClosed' : live && b.dark && p.dark ? 'pNow' : 'pLight';
+      const want = S.pagesOn && b.dark && p.dark, word = want === p.now ? (want ? 'pNow' : 'pLight') : want ? 'pToDark' : 'pToLight';
       const drop = el('button', { className: 'round', title: t('delFav') }, icon('cross'));
       drop.setAttribute('aria-label', t('delFav') + ': ' + p.name);
       drop.addEventListener('click', () => change(setFavorite(at(p), false)));
       return el('div', { className: 'row' }, who(p, t(word)), el('span', { className: 'ends' },
-        p.added ? toggle(p.name, p.dark, (on) => change(setPlace(at(p), on))) : button(t('finish'), 'main', () => startSetup(b, p)), drop));
+        toggle(p.name, p.dark, (on) => change(setPlace(at(p), on))), drop));
     })));
     if (rest.length) {
       card.append(el('h3', { textContent: t('others') }));
@@ -530,21 +535,15 @@ function buildWeb(live) {
         card.append(find);
       }
       card.append(el('div', { className: 'table pickList' }, ...(shown.length ? shown.map((p) => el('div', { className: 'row' }, who(p, ''),
-        button(t('addFav'), '', async () => { webFind[b.id] = ''; await change(setFavorite(at(p), true)); if (!p.added) startSetup(b, p); }))) : [el('div', { className: 'row' }, el('small', { textContent: t('noFind') }))])));
+        button(t('addFav'), '', async () => { webFind[b.id] = ''; await change(setFavorite(at(p), true)); }))) : [el('div', { className: 'row' }, el('small', { textContent: t('noFind') }))])));
     }
     return card;
   }));
   if (was) { const f = document.querySelector(`[data-find="${was}"]`); f?.focus(); f?.setSelectionRange(at, at); }
 }
 
-function startSetup(b, p) {
-  setup = p ? b.id + '/' + p.dir : b.id;
-  copied = '';
-  buildDialog();
-}
-
 function buildPlaces(state) {
-  const key = JSON.stringify([S.browsers.map((b) => [b.id, b.linked, b.dark, favs(b).length]), S.settings.winTheme, S.settings.on, state, lang]);
+  const key = JSON.stringify([S.browsers.map((b) => [b.id, b.now, b.waits, b.dark, favs(b).length]), S.settings.winTheme, S.settings.on, state, lang]);
   if (key === browsersShown) return;
   browsersShown = key;
   const place = (i, name, what, on, run, word = on ? 'active' : 'inactive') => {
@@ -555,7 +554,7 @@ function buildPlaces(state) {
   };
   $('places').replaceChildren(
     place('screen', 'Windows', t('apps'), S.settings.winTheme && state === 'on1', () => save(S.settings.on ? { winTheme: !S.settings.winTheme } : { on: true, winTheme: true }), S.settings.winTheme ? { on1: 'active' }[state] || state : 'inactive'),
-    ...S.browsers.map((b) => place('globe', b.name.replace(/^(Google|Microsoft) /, ''), favs(b).length ? t('favN', { n: num(favs(b).length) }) : t('sites'), lit(b) && state === 'on1', () => cardPressed(b), many(b) && !favs(b).length ? 'pick' : !many(b) && !b.linked ? 'setUp' : !b.dark ? 'off1' : !b.linked ? 'notLinked' : { on1: 'active' }[state] || state)));
+    ...S.browsers.map((b) => place('globe', shortName(b), favs(b).length ? t('favN', { n: num(favs(b).length) }) : t('sites'), lit(b), () => cardPressed(b), many(b) && !favs(b).length ? 'pick' : b.waits ? 'toReopen' : lit(b) ? 'active' : !b.dark ? 'off1' : { on1: 'active' }[state] || state)));
 }
 
 const spent = (sec) => { const m = Math.floor(sec / 60); return m < 60 ? t('m', { m: num(m) }) : t('hm', { h: num(Math.floor(m / 60)), m: num(m % 60) }); };
@@ -578,34 +577,6 @@ function buildChart() {
   $('chart').setAttribute('aria-label', S.week.map((d) => `${d.day}: ${t('darkL')} ${spent(d.dark)}, ${t('lightL')} ${spent(d.light)}`).join('; '));
   $('weekEmpty').hidden = S.week.slice(0, 6).some((d) => hours(d) > 0);
 }
-
-async function copy(what) {
-  const box = el('textarea', { value: what });
-  $('dialog').append(box);
-  box.select();
-  document.execCommand('copy');
-  box.remove();
-  copied = what;
-  buildDialog();
-}
-
-function buildDialog() {
-  const d = $('dialog'), b = S.browsers.find((x) => setup.split('/')[0] === x.id), p = b?.profiles.find((x) => b.id + '/' + x.dir === setup) || (b && !many(b) ? { ...b, whole: true } : null);
-  const key = JSON.stringify([setup, p?.linked, copied, lang]);
-  if (key === dialogShown) return;
-  dialogShown = key;
-  if (!p) { if (d.open) d.close(); return; }
-  const v = { b: b.name, p: p.name.replace(/^(Google|Microsoft) /, '') }, address = (b.id === 'edge' ? 'edge' : b.id === 'brave' ? 'brave' : b.id === 'vivaldi' ? 'vivaldi' : 'chrome') + '://extensions';
-  const done = () => { setup = ''; buildDialog(); };
-  const step = (k, what) => el('li', {}, t(k, v), ...(what ? [el('span', { className: 'copy' }, el('code', { textContent: what }), button(t(copied === what ? 'copiedIt' : 'copyIt'), '', () => copy(what)))] : []));
-  $('dlgTitle').textContent = t(p.linked ? 'dlgLinkedP' : 'dlgAddP', v);
-  $('dlgBody').replaceChildren(...(p.linked ? [el('p', { className: 'wait' }, icon('tick', 'tick'), t('linkedText', v))] : [
-    el('ol', {}, p.whole ? '' : el('li', {}, t('add0', v), el('div', { style: 'margin:8px 0 6px' }, button(t('openP'), '', () => openProfile(b.id, p.dir)))), step('add1', address), step('add2'), step('add3', S.helperDir)),
-    el('p', { className: 'wait' }, el('span', { className: 'spin' }), t('waitLink', { b: p.name }))]));
-  $('dlgActs').replaceChildren(button(t(p.linked ? 'close' : 'cancel'), p.linked ? 'main' : '', done));
-  if (!d.open) d.showModal();
-}
-$('dialog').addEventListener('close', () => { setup = ''; dialogShown = ''; });
 
 function buildRules() {
   const { recent, settings } = S;
@@ -637,7 +608,7 @@ function headline(s, st) {
   if (!st.active) return ['isWaiting', s.schedule === 'sun' ? t('waitSun') : t('waitHours', { t: num(s.from) })];
   if (s.mode !== 'normal') return ['isOn', t('onFilter')];
   if (!s.winTheme) return ['isOn', t('onNoWin')];
-  return ['isOn', t(!S.browsers.length ? 'onPlain' : S.browsers.some(lit) ? 'onText' : S.browsers.some((b) => b.linked) ? 'onPlain' : 'onTodo')];
+  return ['isOn', t(!S.browsers.length ? 'onPlain' : S.browsers.some((b) => b.waits) ? 'onWaits' : S.browsers.some((b) => many(b) && !favs(b).length) ? 'onTodo' : S.browsers.some(lit) ? 'onText' : 'onPlain', { b: S.browsers.filter((b) => b.waits).map(shortName).join(', ') })];
 }
 
 function render() {
@@ -675,11 +646,11 @@ function render() {
   press('railOn', s.on); press('railOff', !s.on); press('railPause', st.paused);
   press('railWarm', s.warmth > 0); press('railGray', s.gray); press('railBreak', s.break);
 
-  const all = S.browsers.length + 1, on = (live ? S.browsers.filter(lit).length : 0) + (s.winTheme && live ? 1 : 0);
+  const all = S.browsers.length + 1, on = S.browsers.filter(lit).length + (s.winTheme && live ? 1 : 0);
   $('count').textContent = t('placesOf', { a: num(all), b: num(on) });
   $('planText').textContent = s.schedule === 'sun' ? t('planSun', { c: pick(CITIES[s.city]) }) : s.schedule === 'hours' ? t('planHours', { a: num(s.from), b: num(s.to) }) : t('planAlways');
   $('breakState').textContent = s.break ? t('breakEvery', { n: num(s.breakMin) }) : t('breakNone');
-  buildPlaces(state); buildChart(); buildDialog(); buildWeb(live); buildRules();
+  buildPlaces(state); buildChart(); buildWaits(); buildWeb(live); buildRules();
 }
 
 let asking = 0;
