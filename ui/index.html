@@ -1,0 +1,617 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<title>LightKiller</title>
+<style>
+@font-face { font-family: Killer; font-weight: 400; src: url(bengali-400.woff2); unicode-range: U+0951-0952,U+0964-0965,U+0980-09FE,U+200C-200D,U+20B9,U+25CC; }
+@font-face { font-family: Killer; font-weight: 600; src: url(bengali-600.woff2); unicode-range: U+0951-0952,U+0964-0965,U+0980-09FE,U+200C-200D,U+20B9,U+25CC; }
+@font-face { font-family: Killer; font-weight: 400; src: url(latin-400.woff2); }
+@font-face { font-family: Killer; font-weight: 600; src: url(latin-600.woff2); }
+:root { color-scheme: dark; --page: #0e110f; --card: #181c19; --inset: #212622; --line: #2c322d; --edge: #6c756d;
+  --fg: #eef2ec; --quiet: #a5ada5; --lime: #a9ee3f; --ink: #14200a; --deep: #06483a; --good: #7fd88f; --bad: #f09a87; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { display: grid; grid-template: auto 1fr / 84px 1fr; background: var(--page); color: var(--fg); font: 15px/1.5 Killer, "Nirmala UI", system-ui, sans-serif; user-select: none; }
+button, select, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+svg.i { width: 19px; height: 19px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+header { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 16px 22px 12px 14px; }
+.pill { display: flex; align-items: center; gap: 4px; padding: 6px; border-radius: 40px; background: var(--card); }
+.brand { gap: 10px; padding-right: 20px; font-weight: 600; font-size: 16px; }
+.brand svg { width: 36px; height: 36px; }
+nav button { padding: 8px 18px; border: 0; border-radius: 30px; background: none; color: var(--quiet); white-space: nowrap; }
+nav button:hover { color: var(--fg); }
+nav button[aria-current=page] { background: var(--fg); color: #121512; font-weight: 600; }
+.round { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--quiet); }
+.round:hover { background: var(--inset); color: var(--fg); }
+.round[aria-pressed=true] { background: var(--lime); color: var(--ink); }
+aside { display: flex; flex-direction: column; align-items: center; gap: 26px; padding: 10px 0 18px; }
+aside .pill { flex-direction: column; }
+aside .last { margin-top: auto; }
+main { overflow-y: auto; padding: 6px 24px 34px 8px; }
+.wrap { max-width: 1320px; }
+.top { margin: 0 0 22px; }
+h1 { margin: 0; font-size: 34px; font-weight: 400; letter-spacing: -.02em; line-height: 1.3; }
+:lang(bn) h1 { letter-spacing: 0; }
+.top p, .sub { margin: 3px 0 0; color: var(--quiet); }
+.grid { display: grid; grid-template-columns: 1.12fr 1.06fr 1.12fr; gap: 16px; }
+.wide { grid-column: span 2; }
+.card { padding: 18px; border-radius: 20px; background: var(--card); }
+section > .card { max-width: 860px; margin-bottom: 16px; }
+h2 { margin: 0; font-size: 17px; font-weight: 600; }
+.label { margin: 0; color: var(--quiet); }
+.figure { margin: 2px 0 6px; font-size: 34px; letter-spacing: -.02em; line-height: 1.3; }
+:lang(bn) .figure { letter-spacing: 0; }
+.chip { display: inline-block; padding: 1px 10px; border-radius: 20px; background: color-mix(in oklab, var(--good), transparent 85%); color: var(--good); font-size: 13px; }
+.duo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0; }
+.btn { padding: 9px 18px; border: 0; border-radius: 30px; background: var(--inset); white-space: nowrap; }
+.btn:hover { background: var(--line); }
+.btn.main { background: var(--lime); color: var(--ink); font-weight: 600; }
+.btn.main:hover { background: #bcf765; }
+.inset { padding: 12px; border-radius: 16px; background: var(--inset); }
+.inset > p { margin: 0 4px 10px; font-size: 14px; }
+.inset > p span { color: var(--quiet); }
+.places { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; }
+.place { display: flex; flex-direction: column; align-items: flex-start; padding: 11px 12px; border: 0; border-radius: 12px; background: var(--card); text-align: left; }
+.place:hover { background: var(--line); }
+.place b { display: flex; align-items: center; gap: 7px; font-weight: 600; font-size: 14px; }
+.place small { color: var(--quiet); font-size: 13px; }
+.place em { margin-top: 7px; font-style: normal; font-size: 13px; color: var(--bad); }
+.place.ok em { color: var(--good); }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: 12px; padding: 14px; }
+.stat { display: flex; flex-direction: column; justify-content: space-between; min-height: 140px; padding: 14px 15px; border: 0; border-radius: 17px; background: var(--inset); text-align: left; }
+.stat:hover { background: var(--line); }
+.stat > span:first-child { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.stat > span:first-child svg { box-sizing: content-box; padding: 7px; border-radius: 50%; background: color-mix(in oklab, var(--fg), transparent 91%); }
+.stat strong { display: block; font-size: 28px; font-weight: 400; line-height: 1.3; }
+.stat small { color: var(--quiet); font-size: 13px; }
+.stat.live, .stat.live:hover { background: linear-gradient(#477f1c, var(--deep) 72%); }
+.stat.live small { color: #d5e8d2; }
+.legend { display: flex; gap: 14px; margin: 0; font-size: 13px; }
+.legend i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 3px; background: var(--lime); }
+.legend i.l { background: #7b847c; }
+.chartHead { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; font-size: 14px; }
+#chart { position: relative; display: grid; grid-template-columns: 34px repeat(7, 1fr); height: 212px; }
+#chart .axis { display: flex; flex-direction: column; justify-content: space-between; padding-bottom: 26px; color: var(--quiet); font-size: 12px; }
+#chart .axis span { height: 0; line-height: 0; }
+#chart .day { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+#chart .bars { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 3px; width: min(28px, 70%); }
+#chart .bars i { display: block; border-radius: 7px; background: repeating-linear-gradient(135deg, var(--lime) 0 5px, #97da33 5px 7px); }
+#chart .bars i.l { background: #7b847c; }
+#chart .day small { height: 26px; padding-top: 6px; color: var(--quiet); font-size: 12px; white-space: nowrap; }
+#chart .day.now small { color: var(--fg); font-weight: 600; }
+.empty { margin: 8px 0 0; color: var(--quiet); font-size: 13px; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 13px 0; }
+.row + .row { border-top: 1px solid var(--line); }
+.row small, .mode small { display: block; color: var(--quiet); font-size: 14px; }
+label.row { cursor: pointer; }
+.switch { position: relative; flex: none; width: 46px; height: 26px; }
+.switch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.switch i { display: block; height: 100%; border-radius: 13px; background: var(--edge); pointer-events: none; transition: background .14s; }
+.switch i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .14s; }
+.switch input:checked + i { background: var(--lime); }
+.switch input:checked + i::after { transform: translateX(20px); background: var(--ink); }
+.slide { display: grid; grid-template-columns: 130px 1fr 52px; align-items: center; gap: 14px; padding: 10px 0; }
+.slide output { text-align: right; font-variant-numeric: tabular-nums; }
+input[type=range] { appearance: none; width: 100%; height: 14px; margin: 0; border-radius: 8px; cursor: pointer; --at: 50%;
+  background: linear-gradient(90deg, var(--lime) var(--at), transparent 0), repeating-linear-gradient(135deg, var(--line) 0 4px, var(--inset) 4px 8px); }
+input[type=range]::-webkit-slider-thumb { appearance: none; width: 22px; height: 22px; border: 5px solid var(--fg); border-radius: 50%; background: var(--ink); }
+select, input[type=time] { padding: 8px 13px; border: 1px solid var(--line); border-radius: 12px; background: var(--inset); }
+.seg { display: inline-flex; flex-wrap: wrap; gap: 3px; margin-top: 12px; padding: 5px; border-radius: 26px; background: var(--inset); }
+.seg label { position: relative; cursor: pointer; }
+.seg input, .modes input, .themes input { position: absolute; opacity: 0; }
+.seg span { display: block; padding: 7px 16px; border-radius: 22px; color: var(--quiet); }
+.seg input:checked + span { background: var(--lime); color: var(--ink); font-weight: 600; }
+.fields { display: flex; flex-wrap: wrap; gap: 10px 18px; padding: 14px 0 2px; }
+.modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; padding: 14px 0 8px; }
+.modes label, .themes label { position: relative; cursor: pointer; }
+.mode { display: block; height: 100%; padding: 14px 16px; border-radius: 16px; background: var(--inset); }
+.mode b { font-weight: 600; }
+.themes { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; padding: 8px 0; }
+.tile { display: grid; place-items: end start; height: 64px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--b); color: var(--f); font-size: 14px; }
+input:checked + .mode, input:checked + .tile { box-shadow: 0 0 0 2px var(--lime); }
+.table { margin-top: 14px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.table .row { padding: 10px 16px; }
+.table .th { background: var(--inset); color: var(--quiet); font-size: 14px; }
+.keys { display: grid; grid-template-columns: auto 1fr; gap: 10px 22px; margin: 0; padding: 14px 0 4px; }
+.keys dt { font: 13px Consolas, ui-monospace, monospace; }
+.keys dd { margin: 0; color: var(--quiet); }
+.acts { display: flex; justify-content: flex-end; gap: 10px; }
+.warn { margin: 0 0 16px; box-shadow: inset 0 0 0 1px var(--bad); }
+dialog { width: min(470px, calc(100vw - 40px)); padding: 26px; border: 1px solid var(--line); border-radius: 24px; background: var(--card); color: var(--fg); }
+dialog::backdrop { background: rgb(0 0 0 / .62); }
+dialog h2 { margin: 0 0 12px; font-size: 20px; line-height: 1.4; }
+dialog ol { margin: 0 0 18px; padding-left: 22px; }
+dialog li { padding: 4px 0 4px 4px; }
+dialog li::marker { color: var(--lime); font-weight: 600; }
+.wait { display: flex; align-items: center; gap: 11px; margin: 0 0 20px; padding: 12px 15px; border-radius: 14px; background: var(--inset); }
+.tick { color: var(--good); }
+.spin { width: 17px; height: 17px; flex: none; border: 2px solid var(--edge); border-top-color: var(--lime); border-radius: 50%; animation: spin .9s linear infinite; }
+@keyframes spin { to { transform: rotate(1turn); } }
+#toast { position: fixed; left: 50%; bottom: 20px; translate: -50%; padding: 9px 20px; border-radius: 30px; background: var(--fg); color: #121512; opacity: 0; transition: opacity .16s; pointer-events: none; }
+#toast.show { opacity: 1; }
+#toast.bad { background: var(--bad); }
+:focus-visible, .switch input:focus-visible + i, input:focus-visible + .tile, input:focus-visible + .mode, .seg input:focus-visible + span { outline: 2px solid var(--fg); outline-offset: 2px; }
+[hidden] { display: none !important; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (max-width: 1060px) { .grid { grid-template-columns: 1fr 1fr; } .chartCard { grid-column: 1 / -1; } .wide { grid-column: auto; } }
+@media (max-width: 860px) { header { flex-wrap: wrap; } nav.pill { order: 3; width: 100%; justify-content: space-between; } nav button { padding: 7px 10px; font-size: 14px; } }
+@media (max-width: 720px) { .grid, .modes { grid-template-columns: 1fr; } .themes { grid-template-columns: repeat(3, 1fr); } .slide { grid-template-columns: 96px 1fr 48px; } body { grid-template-columns: 66px 1fr; } header { padding-left: 8px; } }
+@media (max-height: 640px) { aside { gap: 12px; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } .spin { animation-duration: 3s; } }
+</style>
+</head>
+<body>
+<svg hidden>
+  <symbol id="moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.500 10.500Z"/></symbol>
+  <symbol id="home" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1Z"/></symbol>
+  <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/></symbol>
+  <symbol id="slider" viewBox="0 0 24 24"><path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.500" cy="7" r="2.300"/><circle cx="8.500" cy="17" r="2.300"/></symbol>
+  <symbol id="gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3.500v2.500m0 12v2.500M3.500 12H6m12 0h2.500M6 6l1.800 1.800m8.400 8.400L18 18M18 6l-1.800 1.800M7.800 16.200 6 18"/></symbol>
+  <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c5 5 5 12 0 17c-5-5-5-12 0-17Z"/></symbol>
+  <symbol id="screen" viewBox="0 0 24 24"><rect x="3.500" y="5" width="17" height="11.500" rx="1.500"/><path d="M9 20h6"/></symbol>
+  <symbol id="tick" viewBox="0 0 24 24"><path d="m5 12.500 4.500 4.500L19 7.500"/></symbol>
+  <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.600 5.600 7 7m10 10 1.400 1.400M18.400 5.600 17 7M7 17l-1.400 1.400"/></symbol>
+  <symbol id="pauseI" viewBox="0 0 24 24"><path d="M9 6v12m6-12v12"/></symbol>
+  <symbol id="cup" viewBox="0 0 24 24"><path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5Zm11 1h1.500a2.500 2.500 0 0 1 0 5H16M8 3v2.500M12 3v2.500"/></symbol>
+  <symbol id="flame" viewBox="0 0 24 24"><path d="M12 3c1 4 5.500 5.500 5.500 10.500a5.500 5.500 0 0 1-11 0C6.500 11 8 10 8.500 8c1.500 1 2 2 2 3.500C12 9.500 12.500 6 12 3Z"/></symbol>
+  <symbol id="half" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 3.500v17M12 8h7.500M12 12h8.500M12 16h7.500"/></symbol>
+  <symbol id="doc" viewBox="0 0 24 24"><rect x="5" y="3.500" width="14" height="17" rx="2.500"/><path d="M9 8.500h6M9 12h6M9 15.500h3.500"/></symbol>
+</svg>
+<header>
+  <div class="pill brand"><svg viewBox="0 0 128 128" aria-hidden="true"><defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="#5a9c22"/><stop offset="1" stop-color="#06483a"/></linearGradient></defs><circle cx="64" cy="64" r="64" fill="url(#g)"/><path d="M80 92A34 34 0 1 1 67 31a27 27 0 0 0 31 42 34 34 0 0 1-18 19Z" fill="#c6f97a"/><path d="M34 98 98 34" stroke="#fff" stroke-width="9" stroke-linecap="round"/></svg><span>LightKiller</span></div>
+  <nav class="pill">
+    <button data-page="home" data-t="navHome"></button>
+    <button data-page="time" data-t="navTime"></button>
+    <button data-page="apps" data-t="navApps"></button>
+    <button data-page="look" data-t="navLook"></button>
+    <button data-page="more" data-t="navMore"></button>
+  </nav>
+  <div class="pill"><button class="round" id="railPause" data-tip="railPause"><svg class="i" aria-hidden="true"><use href="#pauseI"/></svg></button><button class="round" id="log2" data-tip="railLog"><svg class="i" aria-hidden="true"><use href="#doc"/></svg></button></div>
+</header>
+<aside>
+  <div class="pill"><button class="round" id="railOff" data-tip="railOff"><svg class="i" aria-hidden="true"><use href="#sun"/></svg></button><button class="round" id="railOn" data-tip="railOn"><svg class="i" aria-hidden="true"><use href="#moon"/></svg></button></div>
+  <div class="pill"><button class="round" id="railWarm" data-tip="railWarm"><svg class="i" aria-hidden="true"><use href="#flame"/></svg></button><button class="round" id="railGray" data-tip="railGray"><svg class="i" aria-hidden="true"><use href="#half"/></svg></button><button class="round" id="railBreak" data-tip="railBreak"><svg class="i" aria-hidden="true"><use href="#cup"/></svg></button></div>
+</aside>
+<main><div class="wrap">
+  <p class="card warn" id="failed" hidden data-t="failed"></p>
+
+  <section id="page-home">
+    <div class="top"><h1 id="hello"></h1><p role="status"><span id="headline"></span> · <span id="detail"></span></p></div>
+    <div class="grid">
+      <div class="card">
+        <p class="label" data-t="today"></p>
+        <p class="figure" id="darkToday"></p>
+        <span class="chip" id="share"></span>
+        <div class="duo"><button class="btn main" id="mainAct"></button><button class="btn go" data-t="plan"></button></div>
+        <div class="inset"><p><b data-t="places"></b>&ensp;<span id="count"></span></p><div class="places" id="places"></div></div>
+      </div>
+      <div class="card tiles">
+        <button class="stat" id="statOn"><span><span data-t="status"></span><svg class="i" aria-hidden="true"><use href="#moon"/></svg></span><span><strong id="stateWord"></strong><small id="planText"></small></span></button>
+        <button class="stat" data-focus="brightness"><span><span data-t="brightness"></span><svg class="i" aria-hidden="true"><use href="#sun"/></svg></span><strong id="lightNow"></strong></button>
+        <button class="stat" data-focus="warmth"><span><span data-t="warmth"></span><svg class="i" aria-hidden="true"><use href="#flame"/></svg></span><strong id="warmNow"></strong></button>
+        <button class="stat go"><span><span data-t="breaksToday"></span><svg class="i" aria-hidden="true"><use href="#cup"/></svg></span><span><strong id="breaksNow"></strong><small id="breakState"></small></span></button>
+      </div>
+      <div class="card chartCard">
+        <h2 data-t="weekTitle"></h2><p class="sub" data-t="weekText" style="margin-bottom:14px"></p>
+        <div class="inset"><div class="chartHead"><span></span><p class="legend"><span><i></i><span data-t="darkL"></span></span><span><i class="l"></i><span data-t="lightL"></span></span></p></div><div id="chart" role="img"></div></div>
+        <p class="empty" id="weekEmpty" data-t="weekEmpty"></p>
+      </div>
+      <div class="card wide" style="grid-column:1/-1">
+        <h2 data-t="tune"></h2><p class="sub" data-t="tuneText"></p>
+        <label class="slide"><span data-t="brightness"></span><input type="range" id="brightness" min="50" max="100" step="5"><output></output></label>
+        <label class="slide"><span data-t="warmth"></span><input type="range" id="warmth" min="0" max="100" step="5"><output></output></label>
+      </div>
+    </div>
+  </section>
+
+  <section id="page-time">
+    <div class="top"><h1 data-t="navTime"></h1><p data-t="timeSub"></p></div>
+    <div class="card">
+      <h2 data-t="when"></h2>
+      <div>
+        <div class="seg">
+          <label><input type="radio" name="schedule" value="always"><span data-t="always"></span></label>
+          <label><input type="radio" name="schedule" value="sun"><span data-t="sun"></span></label>
+          <label><input type="radio" name="schedule" value="hours"><span data-t="hours"></span></label>
+        </div>
+        <div class="fields" id="cityBox"><label><span data-t="city"></span>&ensp;<select id="city"></select></label></div>
+        <div class="fields" id="hoursBox"><label><span data-t="from"></span>&ensp;<input type="time" id="from" required></label><label><span data-t="to"></span>&ensp;<input type="time" id="to" required></label></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2 data-t="break"></h2>
+      <div>
+        <label class="row"><span><span data-t="breakOn"></span><small data-t="breakText"></small></span><span class="switch"><input type="checkbox" id="break"><i></i></span></label>
+        <label class="slide" id="breakBox"><span data-t="breakMin"></span><input type="range" id="breakMin" min="10" max="60" step="5"><output></output></label>
+      </div>
+    </div>
+  </section>
+
+  <section id="page-apps">
+    <div class="top"><h1 data-t="navApps"></h1><p data-t="appsSub"></p></div>
+    <div class="card">
+      <h2 data-t="rules"></h2><p class="sub" data-t="rulesText"></p>
+      <div class="table" id="rules"></div>
+    </div>
+  </section>
+
+  <section id="page-look">
+    <div class="top"><h1 data-t="navLook"></h1><p data-t="lookSub"></p></div>
+    <div class="card">
+      <h2 data-t="mode"></h2>
+      <div>
+        <div class="modes">
+          <label><input type="radio" name="mode" value="normal"><span class="mode"><b data-t="modeNormal"></b><small data-t="modeNormalText"></small></span></label>
+          <label><input type="radio" name="mode" value="auto"><span class="mode"><b data-t="modeAuto"></b><small data-t="modeAutoText"></small></span></label>
+          <label><input type="radio" name="mode" value="soft"><span class="mode"><b data-t="modeSoft"></b><small data-t="modeSoftText"></small></span></label>
+        </div>
+        <div class="themes" id="themes"></div>
+        <label class="slide"><span data-t="contrast"></span><input type="range" id="contrast" min="80" max="120" step="5"><output></output></label>
+        <label class="row"><span><span data-t="gray"></span><small data-t="grayText"></small></span><span class="switch"><input type="checkbox" id="gray"><i></i></span></label>
+      </div>
+    </div>
+  </section>
+
+  <section id="page-more">
+    <div class="top"><h1 data-t="navMore"></h1><p><span data-t="moreSub"></span> · <span data-t="version"></span> <span id="version"></span></p></div>
+    <div class="card">
+      <h2 data-t="general"></h2>
+      <div>
+        <label class="row"><span data-t="lang"></span><select id="lang"><option value="bn">বাংলা</option><option value="en">English</option></select></label>
+        <label class="row"><span data-t="autostart"></span><span class="switch"><input type="checkbox" id="autostart"><i></i></span></label>
+        <label class="row"><span><span data-t="fullscreen"></span><small data-t="fullscreenText"></small></span><span class="switch"><input type="checkbox" id="fullscreenOff"><i></i></span></label>
+      </div>
+    </div>
+    <div class="card">
+      <h2 data-t="keys"></h2>
+      <div><dl class="keys">
+        <dt>Ctrl + Alt + D</dt><dd data-t="keyOn"></dd>
+        <dt>Ctrl + Alt + Page Up / Page Down</dt><dd data-t="keyLight"></dd>
+        <dt>Ctrl + Alt + I</dt><dd data-t="keyFlip"></dd>
+        <dt>Ctrl + Alt + T</dt><dd data-t="keyTheme"></dd>
+      </dl></div>
+    </div>
+    <div class="card">
+      <h2 data-t="support"></h2>
+      <p class="sub" data-t="statsText"></p>
+      <div class="fields"><button class="btn" id="log" data-t="openLog"></button><button class="btn" id="reset" data-t="reset"></button></div>
+    </div>
+  </section>
+</div></main>
+<dialog id="dialog" aria-labelledby="dlgTitle"><h2 id="dlgTitle"></h2><div id="dlgBody"></div><div class="acts" id="dlgActs"></div></dialog>
+<div id="toast" role="status"></div>
+<script>
+const T = {
+  statsText: ['ব্যবহারের হিসাব আর লগ শুধু এই পিসিতে থাকে, কোথাও যায় না।', 'Your usage record and the log stay on this PC and are sent nowhere.'],
+  colLook: ['রঙ', 'Look'],
+  colApp: ['অ্যাপ', 'App'],
+  appsSub: ['কোন অ্যাপে কেমন রঙ দেখাবে, আলাদা করে ঠিক করুন', 'Choose how each app looks'],
+  railOff: ['আলো', 'Light'],
+  railOn: ['ডার্ক', 'Dark'],
+  railLog: ['লগ দেখুন', 'Show log'],
+  railGray: ['সাদাকালো', 'Greyscale'],
+  railWarm: ['রাতের উষ্ণ আলো', 'Warm night light'],
+  railBreak: ['চোখের বিরতি', 'Eye breaks'],
+  railPause: ['৩০ মিনিট থামান বা আবার চালু', 'Pause 30 min or resume'],
+  nowDark: ['ডার্ক চালু করুন', 'Turn dark on'],
+  m: ['{m} মিনিট', '{m} min'],
+  hm: ['{h} ঘ {m} মি', '{h}h {m}m'],
+  weekEmpty: ['ব্যবহার করতে থাকলে এখানে হিসাব জমবে', 'Your record builds up here as you use the PC'],
+  lightL: ['সাধারণ', 'Light'],
+  darkL: ['ডার্ক', 'Dark'],
+  weekText: ['প্রতিদিন কত ঘণ্টা কোন আলোয় ছিলেন', 'Hours a day, dark and light'],
+  weekTitle: ['গত ৭ দিন', 'Last 7 days'],
+  breaksToday: ['আজকের বিরতি', 'Breaks today'],
+  wait1: ['অপেক্ষায়', 'Waiting'],
+  paused1: ['থামানো', 'Paused'],
+  off1: ['বন্ধ', 'Off'],
+  on1: ['চালু', 'On'],
+  status: ['অবস্থা', 'Status'],
+  inactive: ['বন্ধ', 'Inactive'],
+  active: ['চালু', 'Active'],
+  apps: ['অ্যাপ ও টাস্কবার', 'Apps and taskbar'],
+  sites: ['সব সাইট', 'All sites'],
+  placesOf: ['{a}টির মধ্যে {b}টি', '{b} of {a}'],
+  places: ['কোথায় ডার্ক', 'Where it is dark'],
+  noUse: ['আজকের হিসাব এখন থেকে শুরু', 'Counting from now'],
+  ofUse: ['ব্যবহারের {n}%', '{n}% of your screen time'],
+  today: ['আজ ডার্কে কেটেছে', 'Dark time today'],
+  night: ['শুভ রাত্রি', 'Working late'],
+  evening: ['শুভ সন্ধ্যা', 'Good evening'],
+  noon: ['শুভ দুপুর', 'Good afternoon'],
+  morning: ['শুভ সকাল', 'Good morning'],
+  navApps: ['অ্যাপ', 'Apps'],
+  navLook: ['রঙ', 'Colours'], navTime: ['সময়সূচি', 'Schedule'], navMore: ['সেটিংস', 'Settings'],
+  isOn: ['ডার্ক মোড চালু', 'Dark mode is on'], isOff: ['ডার্ক মোড বন্ধ', 'Dark mode is off'], isPaused: ['কিছুক্ষণের জন্য থামানো', 'Paused'], isWaiting: ['সময়ের অপেক্ষায়', 'Waiting for its time'], isDead: ['অ্যাপ চলছে না', 'The app is not running'],
+  onText: ['Windows ও ব্রাউজার ডার্ক আছে', 'Windows and your browser are dark'], onTodo: ['Windows ডার্ক। ব্রাউজারের ধাপটা এখনো বাকি।', 'Windows is dark. The browser step is still left.'], onPlain: ['Windows ডার্ক আছে', 'Windows is dark'], offText: ['Windows আগের থিমে আছে। ব্রাউজারের সাইট নিচে আলাদা করে বন্ধ করা যায়।', 'Windows has its earlier theme. Dark sites in browsers are turned off separately below.'], modeNormal: ['সাধারণ ডার্ক', 'Ordinary dark'], modeNormalText: ['ফোনের মতো: গাঢ় পাতা, হালকা লেখা, ছবি আসল রঙে। স্ক্রিনে কোনো ফিল্টার বসে না।', 'Like on a phone: dark pages, light text, photos untouched. No filter on the screen.'],
+  pausedText: ['আর {n} মিনিট পর নিজে চালু হবে', 'Turns back on in {n} minutes'], waitSun: ['সূর্যাস্তে নিজে চালু হবে', 'Turns on at sunset'], waitHours: ['{t} টায় নিজে চালু হবে', 'Turns on at {t}'], deadText: ['Start মেনু থেকে LightKiller আবার খুলুন', 'Open LightKiller again from the Start menu'],
+  pause: ['৩০ মিনিট থামান', 'Pause 30 min'], resume: ['এখনই চালু করুন', 'Resume now'],
+  failed: ['Windows রঙ বদলাতে দিচ্ছে না। Windows Magnifier বা অন্য কোনো স্ক্রিন ফিল্টার অ্যাপ চালু থাকলে সেটা বন্ধ করে আবার চেষ্টা করুন।', 'Windows refused the colour change. If Windows Magnifier or another screen filter app is running, close it and try again.'],
+  theme: ['থিম', 'Theme'], charcoal: ['ছাই', 'Charcoal'], coffee: ['কফি', 'Coffee'], navy: ['গভীর নীল', 'Navy'], forest: ['বন', 'Forest'], plum: ['বেগুনি', 'Plum'], midnight: ['মাঝরাত', 'Midnight'],
+  mode: ['কীভাবে কাজ করবে', 'How it works'], modeAuto: ['রঙিন ফিল্টার (পরীক্ষামূলক)', 'Colour filter (experimental)'], modeAutoText: ['পুরো স্ক্রিন থিমের রঙে আসে। যেসব অ্যাপে ডার্ক মোড নেই, সেগুলোর সাদাও উল্টে গাঢ় হয়।', 'The whole screen takes the theme colours, and white apps without a dark mode are reversed.'],
+  modeSoft: ['শুধু নরম আলো', 'Soft light only'], modeSoftText: ['কিছুই উল্টায় না, শুধু সাদার ঝাঁজ কমে। ছবি বা ডিজাইনের কাজে ভালো।', 'Nothing is reversed, only the glare of white is reduced. Good for photo and design work.'],
+  tune: ['আলো ও উষ্ণতা', 'Light and warmth'], brightness: ['আলো', 'Brightness'], warmth: ['উষ্ণতা', 'Warmth'], contrast: ['লেখার স্পষ্টতা', 'Text contrast'],
+  gray: ['সাদাকালো', 'Greyscale'], grayText: ['লম্বা সময় পড়ার জন্য', 'For long reading'],
+  cancel: ['বাতিল', 'Cancel'],
+  bFail: ['বদলানো যায়নি। {b} পুরো বন্ধ করে আবার চেষ্টা করুন।', 'Could not change it. Close {b} fully and try again.'],
+  rules: ['আলাদা অ্যাপের নিয়ম', 'Rules for single apps'], rulesText: ['কোনো অ্যাপে ডার্ক মোড না থাকলে এখানে "সাদাকে গাঢ় করো" দিন। ওই অ্যাপ সামনে থাকলে পুরো স্ক্রিনের রঙ উল্টে যায়।', 'For an app without a dark mode, choose "Turn white dark". The colours of the whole screen are reversed while that app is in front.'],
+  noApps: ['এখনো কোনো অ্যাপ দেখা যায়নি।', 'No apps seen yet.'],
+  rAuto: ['নিজে থেকে ঠিক করুক', 'Automatic'], rInvert: ['সাদাকে গাঢ় করো', 'Turn white dark'], rDark: ['আগে থেকেই ডার্ক', 'Already dark'], rSoft: ['শুধু নরম আলো', 'Soft light only'], rOff: ['আসল রঙ', 'Original colours'],
+  when: ['কখন চালু থাকবে', 'When it is on'], always: ['সব সময়', 'Always'], sun: ['সূর্যাস্ত থেকে সূর্যোদয়', 'Sunset to sunrise'], hours: ['নিজের ঠিক করা সময়', 'My own hours'], city: ['শহর', 'City'], from: ['শুরু', 'From'], to: ['শেষ', 'To'],
+  break: ['চোখের বিরতি', 'Eye breaks'], breakOn: ['বিরতির কথা মনে করাও', 'Remind me to take breaks'], breakText: ['২০ সেকেন্ড দূরে তাকানোর জন্য ছোট নোটিফিকেশন। ২ মিনিট পিসি না ধরলে সময় আবার শুরু হয়।', 'A small notification to look away for 20 seconds. The timer restarts after 2 minutes away.'], breakMin: ['কত মিনিট পরপর', 'Every (minutes)'],
+  general: ['সাধারণ', 'General'], autostart: ['পিসি চালু হলে নিজে শুরু হোক', 'Start with Windows'], 
+  fullscreen: ['ফুলস্ক্রিন ভিডিও ও গেমে আসল রঙ', 'Original colours in fullscreen video and games'], fullscreenText: ['সিনেমা বা গেম শেষ হলে নিজে আবার চালু হয়', 'Comes back by itself afterwards'], lang: ['ভাষা', 'Language'],
+  keys: ['শর্টকাট', 'Shortcuts'], keyOn: ['চালু বা বন্ধ', 'On or off'], keyFlip: ['এই অ্যাপের রঙ উল্টে দাও আর মনে রাখো', 'Flip the colours of this app and remember it'], keyLight: ['আলো বাড়াও বা কমাও', 'Brighter or dimmer'], keyTheme: ['পরের থিম', 'Next theme'],
+  reset: ['শুরুর সেটিংয়ে ফিরুন', 'Back to the first settings'],
+  navHome: ['ওভারভিউ', 'Overview'],
+  timeSub: ['কখন ডার্ক মোড চলবে আর কখন চোখের বিরতি নেবেন', 'When dark mode runs and when your eyes get a rest'],
+  lookSub: ['রঙিন ফিল্টার। সাধারণ ডার্ক মোডে এগুলো লাগে না।', 'Colour filters. Ordinary dark mode does not need these.'],
+  moreSub: ['ভাষা, শুরু হওয়া আর শর্টকাট', 'Language, startup and shortcuts'],
+  tuneText: ['রাতে কাজের সময় আলো আর নীল রঙ কমান', 'Lower the light and the blue at night'],
+  plan: ['সময়সূচি', 'Schedule'],
+  planAlways: ['সব সময় চালু', 'Always on'],
+  planSun: ['সূর্যাস্ত থেকে সূর্যোদয়, {c}', 'Sunset to sunrise, {c}'],
+  planHours: ['{a} থেকে {b}', '{a} to {b}'],
+  change: ['বদলান', 'Change'],
+  breakEvery: ['প্রতি {n} মিনিটে', 'Every {n} minutes'],
+  breakNone: ['বন্ধ', 'Off'],
+  dlgOn: ['{b}-এ সব সাইট ডার্ক করুন', 'Make all sites dark in {b}'],
+  dlgOff: ['{b}-এ ডার্ক সাইট বন্ধ করুন', 'Turn off dark sites in {b}'],
+  step1: ['অন্য ট্যাবে লেখা বাকি থাকলে সেভ করে নিন।', 'Save anything unfinished in your tabs.'],
+  step2: ['{b}-এর ⋮ মেনু থেকে Exit দিন।', 'Choose Exit in the ⋮ menu of {b}.'],
+  step3: ['বাকিটা অ্যাপ করবে, আর {b} ট্যাবসহ আবার খুলবে।', 'The app does the rest and reopens {b} with your tabs.'],
+  waiting: ['{b} বন্ধ হওয়ার অপেক্ষায়', 'Waiting for {b} to close'],
+  doneOn: ['হয়ে গেছে। {b}-এ এখন সব সাইট ডার্ক।', 'Done. All sites are now dark in {b}.'],
+  doneOff: ['হয়ে গেছে। {b} আগের মতো আছে।', 'Done. {b} is back to normal.'],
+  close: ['ঠিক আছে', 'OK'],
+  retry: ['আবার চেষ্টা', 'Try again'],
+  saved: ['সেভ হয়েছে', 'Saved'],
+  notSaved: ['সেভ হয়নি, অ্যাপ চলছে না', 'Not saved, the app is not running'],
+  onFilter: ['রঙিন ফিল্টার চালু আছে', 'The colour filter is on'],
+  onNoWin: ['অ্যাপ চালু, তবে Windows-এর থিম বদলানো হচ্ছে না', 'The app is on, but the Windows theme is left alone'],
+  version: ['সংস্করণ', 'Version'],
+  support: ['সমস্যা হলে', 'Troubleshooting'],
+  openLog: ['লগ দেখুন', 'Show log'],
+};
+const THEMES = { charcoal: ['#26282c', '#d8d3c9', '#e3b277'], coffee: ['#2a2420', '#e0d2bf', '#d99a5b'], navy: ['#1c2430', '#cdd6e0', '#8fb7e3'], forest: ['#1f2823', '#cfd8c8', '#9cc48a'], plum: ['#2a2330', '#dbd0dc', '#cf9fd6'], midnight: ['#141517', '#c4bfb5', '#c9a876'] };
+const CITIES = { dhaka: ['ঢাকা', 'Dhaka'], chattogram: ['চট্টগ্রাম', 'Chattogram'], khulna: ['খুলনা', 'Khulna'], rajshahi: ['রাজশাহী', 'Rajshahi'], sylhet: ['সিলেট', 'Sylhet'], barishal: ['বরিশাল', 'Barishal'], rangpur: ['রংপুর', 'Rangpur'], mymensingh: ['ময়মনসিংহ', 'Mymensingh'], cumilla: ['কুমিল্লা', 'Cumilla'], kolkata: ['কলকাতা', 'Kolkata'], delhi: ['দিল্লি', 'Delhi'], mumbai: ['মুম্বাই', 'Mumbai'], karachi: ['করাচি', 'Karachi'], dubai: ['দুবাই', 'Dubai'], riyadh: ['রিয়াদ', 'Riyadh'], doha: ['দোহা', 'Doha'], kualalumpur: ['কুয়ালালামপুর', 'Kuala Lumpur'], singapore: ['সিঙ্গাপুর', 'Singapore'], london: ['লন্ডন', 'London'], berlin: ['বার্লিন', 'Berlin'], newyork: ['নিউ ইয়র্ক', 'New York'], toronto: ['টরন্টো', 'Toronto'], losangeles: ['লস অ্যাঞ্জেলেস', 'Los Angeles'], sydney: ['সিডনি', 'Sydney'], tokyo: ['টোকিও', 'Tokyo'] };
+const RULES = [['auto', 'rAuto'], ['invert', 'rInvert'], ['dark', 'rDark'], ['soft', 'rSoft'], ['off', 'rOff']];
+const CHECKS = ['gray', 'break', 'autostart', 'fullscreenOff'];
+const RANGES = ['brightness', 'warmth', 'contrast', 'breakMin'];
+const SELECTS = ['city', 'lang'];
+const RADIOS = ['mode', 'schedule'];
+
+const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const icon = (id, cls = '') => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('class', 'i ' + cls); s.setAttribute('aria-hidden', 'true'); const u = document.createElementNS('http://www.w3.org/2000/svg', 'use'); u.setAttribute('href', '#' + id); s.append(u); return s; };
+let S = null, lang = 'bn', langShown = '', browsersShown = '', rulesShown = '', dialogShown = '', chartShown = '', wanted = true, openSelect = false;
+const num = (n) => lang === 'bn' ? String(n).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]) : String(n);
+const pick = (pair) => pair[lang === 'en' ? 1 : 0];
+const t = (k, v = {}) => pick(T[k]).replace(/\{(\w)\}/g, (_, x) => v[x]);
+
+let toastTimer;
+function toast(key, bad = false) {
+  $('toast').textContent = t(key);
+  $('toast').className = 'show' + (bad ? ' bad' : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $('toast').className = '', bad ? 4000 : 1400);
+}
+
+async function save(patch) {
+  Object.assign(S.settings, patch, patch.rules ? { rules: { ...S.settings.rules, ...patch.rules } } : {});
+  render();
+  const ok = await setSettings(patch);
+  toast(ok ? 'saved' : 'notSaved', !ok);
+  refresh();
+}
+
+function buildTexts() {
+  document.documentElement.lang = lang;
+  for (const e of document.querySelectorAll('[data-t]')) e.textContent = t(e.dataset.t);
+  for (const b of document.querySelectorAll('[data-tip]')) { b.title = t(b.dataset.tip); b.setAttribute('aria-label', b.title); }
+  $('themes').replaceChildren(...Object.entries(THEMES).map(([id, [b, f]]) => {
+    const input = el('input', { type: 'radio', name: 'theme', value: id });
+    input.addEventListener('change', () => save({ theme: id }));
+    const tile = el('span', { className: 'tile', textContent: t(id) });
+    tile.style.setProperty('--b', b); tile.style.setProperty('--f', f);
+    return el('label', {}, input, tile);
+  }));
+  $('city').replaceChildren(...Object.entries(CITIES).map(([id, n]) => el('option', { value: id, textContent: pick(n) })));
+  langShown = lang; browsersShown = rulesShown = dialogShown = chartShown = '';
+}
+
+function button(label, cls, run) {
+  const b = el('button', { className: 'btn ' + cls, textContent: label });
+  b.addEventListener('click', run);
+  return b;
+}
+
+async function startBrowser(b, on) {
+  wanted = on;
+  await setBrowser(b.id, on);
+  refresh();
+}
+
+function buildPlaces() {
+  const key = JSON.stringify([S.browsers.map((b) => [b.id, b.on]), S.settings.winTheme, lang]);
+  if (key === browsersShown) return;
+  browsersShown = key;
+  const place = (i, name, what, on, run) => {
+    const b = el('button', { className: 'place' + (on ? ' ok' : '') }, el('b', {}, icon(i), name), el('small', { textContent: what }), el('em', { textContent: t(on ? 'active' : 'inactive') }));
+    b.setAttribute('aria-pressed', on);
+    b.addEventListener('click', run);
+    return b;
+  };
+  $('places').replaceChildren(
+    place('screen', 'Windows', t('apps'), S.settings.winTheme, () => save({ winTheme: !S.settings.winTheme })),
+    ...S.browsers.map((b) => place('globe', b.name.replace('Google ', ''), t('sites'), b.on, () => startBrowser(b, !b.on))));
+}
+
+const spent = (sec) => { const m = Math.floor(sec / 60); return m < 60 ? t('m', { m: num(m) }) : t('hm', { h: num(Math.floor(m / 60)), m: num(m % 60) }); };
+
+function buildChart() {
+  const key = JSON.stringify([S.week.map((d) => [d.day, Math.round(d.dark / 60), Math.round(d.light / 60)]), lang]);
+  if (key === chartShown) return;
+  chartShown = key;
+  const hours = (d) => (d.dark + d.light) / 3600;
+  const top = Math.max(4, Math.ceil(Math.max(...S.week.map(hours)) / 4) * 4);
+  const name = new Intl.DateTimeFormat(lang === 'bn' ? 'bn-BD' : 'en-GB', { weekday: 'short' });
+  const bar = (sec, cls) => { const i = el('i', { className: cls }); i.style.height = sec / 36 / top + '%'; i.hidden = sec < 60; return i; };
+  $('chart').replaceChildren(
+    el('div', { className: 'axis' }, ...[4, 3, 2, 1, 0].map((n) => el('span', { textContent: num(top / 4 * n) }))),
+    ...S.week.map((d, i) => {
+      const e = el('div', { className: 'day' + (i === 6 ? ' now' : ''), title: `${t('darkL')} ${spent(d.dark)}, ${t('lightL')} ${spent(d.light)}` },
+        el('div', { className: 'bars' }, bar(d.dark, ''), bar(d.light, 'l')), el('small', { textContent: name.format(new Date(d.day + 'T12:00')) }));
+      return e;
+    }));
+  $('chart').setAttribute('aria-label', S.week.map((d) => `${d.day}: ${t('darkL')} ${spent(d.dark)}, ${t('lightL')} ${spent(d.light)}`).join('; '));
+  $('weekEmpty').hidden = S.week.slice(0, 6).some((d) => hours(d) > 0);
+}
+
+function buildDialog() {
+  const { id, state } = S.job, d = $('dialog');
+  const key = id + state + lang;
+  if (key === dialogShown) return;
+  dialogShown = key;
+  const b = S.browsers.find((x) => x.id === id);
+  if (!state || !b) { if (d.open) d.close(); return; }
+  const v = { b: b.name };
+  const done = async () => { await cancelBrowser(); refresh(); };
+  $('dlgTitle').textContent = t(wanted ? 'dlgOn' : 'dlgOff', v);
+  if (state === 'waiting') {
+    $('dlgBody').replaceChildren(el('ol', {}, ...['step1', 'step2', 'step3'].map((k) => el('li', { textContent: t(k, v) }))),
+      el('p', { className: 'wait' }, el('span', { className: 'spin' }), t('waiting', v)));
+    $('dlgActs').replaceChildren(button(t('cancel'), '', done));
+  } else {
+    const ok = state === 'done';
+    $('dlgBody').replaceChildren(el('p', { className: 'wait' }, ...(ok ? [icon('tick', 'tick')] : []), t(!ok ? 'bFail' : wanted ? 'doneOn' : 'doneOff', v)));
+    $('dlgActs').replaceChildren(...(ok ? [] : [button(t('retry'), '', () => startBrowser(b, wanted))]), button(t('close'), 'main', done));
+  }
+  if (!d.open) d.showModal();
+}
+$('dialog').addEventListener('cancel', async (e) => { e.preventDefault(); await cancelBrowser(); refresh(); });
+
+function buildRules() {
+  const { recent, settings } = S;
+  const key = JSON.stringify([recent, settings.rules, lang]);
+  if (key === rulesShown || openSelect) return; // never rebuild under an open list
+  rulesShown = key;
+  const apps = [...new Set([...recent, ...Object.keys(settings.rules)])];
+  $('rules').replaceChildren(el('div', { className: 'row th' }, t('colApp'), el('span', { textContent: t('colLook') })), ...(apps.length ? apps.map((exe) => {
+    const sel = el('select', {}, ...RULES.map(([v, k]) => el('option', { value: v, textContent: t(k) })));
+    sel.value = settings.rules[exe] || 'auto';
+    sel.setAttribute('aria-label', exe);
+    sel.addEventListener('change', () => { openSelect = false; save({ rules: { [exe]: sel.value } }); });
+    return el('div', { className: 'row' }, el('span', { textContent: exe.replace(/\.exe$/i, '') }), sel);
+  }) : [el('div', { className: 'row' }, el('small', { textContent: t('noApps') }))]));
+}
+$('rules').addEventListener('focusin', () => openSelect = true);
+$('rules').addEventListener('focusout', () => openSelect = false);
+
+const showRange = (r) => {
+  r.nextElementSibling.textContent = num(r.value) + (r.id === 'breakMin' ? '' : '%');
+  r.style.setProperty('--at', (r.value - r.min) / (r.max - r.min) * 100 + '%');
+};
+const press = (id, on) => $(id).setAttribute('aria-pressed', on);
+
+function headline(s, st) {
+  if (!st.alive) return ['isDead', t('deadText')];
+  if (!s.on) return ['isOff', t('offText')];
+  if (st.paused) return ['isPaused', t('pausedText', { n: num(st.pauseLeft) })];
+  if (!st.active) return ['isWaiting', s.schedule === 'sun' ? t('waitSun') : t('waitHours', { t: num(s.from) })];
+  if (s.mode !== 'normal') return ['isOn', t('onFilter')];
+  if (!s.winTheme) return ['isOn', t('onNoWin')];
+  return ['isOn', t(!S.browsers.length ? 'onPlain' : S.browsers.some((b) => b.on) ? 'onText' : 'onTodo')];
+}
+
+function render() {
+  const s = S.settings, st = S.status;
+  lang = s.lang;
+  if (lang !== langShown) buildTexts();
+  for (const id of CHECKS) $(id).checked = s[id];
+  for (const id of SELECTS) $(id).value = s[id];
+  for (const id of RANGES) { const r = $(id); if (!r.matches(':active')) r.value = s[id]; showRange(r); }
+  for (const id of ['from', 'to']) if (document.activeElement !== $(id)) $(id).value = s[id];
+  for (const n of [...RADIOS, 'theme']) document.querySelector(`[name=${n}][value=${s[n]}]`).checked = true;
+  $('themes').hidden = s.mode === 'normal';
+  $('cityBox').hidden = s.schedule !== 'sun';
+  $('hoursBox').hidden = s.schedule !== 'hours';
+  $('breakBox').hidden = !s.break;
+  $('failed').hidden = !st.failed;
+  $('version').textContent = S.version;
+
+  const [h, d] = headline(s, st);
+  const live = h === 'isOn', hour = new Date().getHours();
+  $('hello').textContent = t(hour < 4 ? 'night' : hour < 12 ? 'morning' : hour < 17 ? 'noon' : 'evening');
+  if ($('headline').textContent !== t(h)) $('headline').textContent = t(h);
+  $('detail').textContent = d;
+  const today = S.week[6], used = today.dark + today.light;
+  $('darkToday').textContent = spent(today.dark);
+  $('share').textContent = used < 60 ? t('noUse') : t('ofUse', { n: num(Math.round(today.dark / used * 100)) });
+  $('mainAct').textContent = t(live ? 'pause' : st.paused ? 'resume' : 'nowDark');
+  $('mainAct').disabled = !st.alive;
+  $('statOn').classList.toggle('live', live);
+  $('stateWord').textContent = t({ isOn: 'on1', isPaused: 'paused1', isWaiting: 'wait1' }[h] || 'off1');
+  $('lightNow').textContent = num(s.brightness) + '%';
+  $('warmNow').textContent = num(s.warmth) + '%';
+  $('breaksNow').textContent = num(today.breaks);
+  press('railOn', s.on); press('railOff', !s.on); press('railPause', st.paused);
+  press('railWarm', s.warmth > 0); press('railGray', s.gray); press('railBreak', s.break);
+
+  const all = S.browsers.length + 1, on = S.browsers.filter((b) => b.on).length + (s.winTheme ? 1 : 0);
+  $('count').textContent = t('placesOf', { a: num(all), b: num(on) });
+  $('planText').textContent = s.schedule === 'sun' ? t('planSun', { c: pick(CITIES[s.city]) }) : s.schedule === 'hours' ? t('planHours', { a: num(s.from), b: num(s.to) }) : t('planAlways');
+  $('breakState').textContent = s.break ? t('breakEvery', { n: num(s.breakMin) }) : t('breakNone');
+  buildPlaces(); buildChart(); buildDialog(); buildRules();
+}
+
+let asking = 0;
+async function refresh() {
+  const mine = ++asking;
+  const next = await getState();
+  if (mine !== asking) return;
+  S = next;
+  render();
+}
+
+function page(name) {
+  for (const s of document.querySelectorAll('section')) s.hidden = s.id !== 'page-' + name;
+  for (const b of document.querySelectorAll('nav button')) b.dataset.page === name ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
+  document.querySelector('main').scrollTop = 0;
+}
+for (const b of document.querySelectorAll('nav button')) b.addEventListener('click', () => page(b.dataset.page));
+for (const b of document.querySelectorAll('.go')) b.addEventListener('click', () => page('time'));
+for (const id of CHECKS) $(id).addEventListener('change', (e) => save({ [id]: e.target.checked }));
+for (const id of SELECTS) $(id).addEventListener('change', (e) => save({ [id]: e.target.value }));
+for (const n of RADIOS) for (const r of document.querySelectorAll(`[name=${n}]`)) r.addEventListener('change', () => save({ [n]: r.value }));
+for (const id of RANGES) {
+  let wait;
+  $(id).addEventListener('input', (e) => { // live, but not more often than the screen can follow
+    showRange(e.target);
+    clearTimeout(wait);
+    wait = setTimeout(() => save({ [id]: Number(e.target.value) }), 60);
+  });
+}
+for (const id of ['from', 'to']) $(id).addEventListener('change', (e) => e.target.value && save({ [id]: e.target.value }));
+const pauseOrGo = async () => { await pauseFor(S.status.paused ? 0 : 30); refresh(); };
+const turn = (on) => on && !S.settings.on || !on && S.settings.on ? save({ on }) : 0;
+$('railPause').addEventListener('click', pauseOrGo);
+$('mainAct').addEventListener('click', () => S.status.paused || S.status.active ? pauseOrGo() : save({ on: true, schedule: 'always' }));
+$('statOn').addEventListener('click', () => save({ on: !S.settings.on }));
+$('railOn').addEventListener('click', () => turn(true));
+$('railOff').addEventListener('click', () => turn(false));
+$('railWarm').addEventListener('click', () => save({ warmth: S.settings.warmth ? 0 : 40 }));
+$('railGray').addEventListener('click', () => save({ gray: !S.settings.gray }));
+$('railBreak').addEventListener('click', () => save({ break: !S.settings.break }));
+for (const b of document.querySelectorAll('[data-focus]')) b.addEventListener('click', () => { $(b.dataset.focus).focus(); $(b.dataset.focus).scrollIntoView({ block: 'center' }); });
+$('log2').addEventListener('click', () => openLog());
+$('log').addEventListener('click', () => openLog());
+$('reset').addEventListener('click', () => save({ on: true, mode: 'normal', theme: 'charcoal', brightness: 100, warmth: 0, contrast: 100, gray: false, schedule: 'always', from: '18:00', to: '07:00', winTheme: true, fullscreenOff: true, break: false, breakMin: 20 }));
+page('home');
+refresh();
+setInterval(() => { if (!document.hidden) refresh(); }, 1000);
+</script>
+</body>
+</html>
