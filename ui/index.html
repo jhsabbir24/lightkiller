@@ -38,7 +38,7 @@ h1 { margin: 0; font-size: 34px; font-weight: 400; letter-spacing: -.02em; line-
 .grid { display: grid; grid-template-columns: 1.12fr 1.06fr 1.12fr; gap: 16px; }
 .wide { grid-column: span 2; }
 .card { padding: 18px; border-radius: 20px; background: var(--card); }
-section > .card { max-width: 860px; margin-bottom: 16px; }
+section > .card, #web .card { max-width: 860px; margin-bottom: 16px; }
 h2 { margin: 0; font-size: 17px; font-weight: 600; }
 .label { margin: 0; color: var(--quiet); }
 .figure { margin: 2px 0 6px; font-size: 34px; letter-spacing: -.02em; line-height: 1.3; }
@@ -115,6 +115,21 @@ select, input[type=time] { padding: 8px 13px; border: 1px solid var(--line); bor
 input:checked + .mode, input:checked + .tile { box-shadow: 0 0 0 2px var(--lime); }
 .table { margin-top: 14px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
 .table .row { padding: 10px 16px; }
+.web { margin-bottom: 16px; }
+.web > .row { padding-top: 0; }
+.web .row h2 { margin: 0; }
+.web h3 { margin: 20px 0 0; font-size: 15px; font-weight: 600; }
+.web .table.dim { opacity: .55; }
+.who { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.who > span:last-child { min-width: 0; }
+.who b, .who small { display: block; overflow-wrap: anywhere; }
+.who b { font-weight: 600; }
+.face { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--line); font-weight: 600; }
+.ends { display: flex; align-items: center; gap: 12px; flex: none; }
+.round { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: var(--inset); color: var(--quiet); }
+.round:hover { background: var(--line); color: var(--fg); }
+.find { width: 100%; margin-top: 12px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 20px; background: var(--inset); color: var(--fg); font: inherit; }
+.pickList { max-height: 330px; overflow-y: auto; }
 .table .th { background: var(--inset); color: var(--quiet); font-size: 14px; }
 .keys { display: grid; grid-template-columns: auto 1fr; gap: 10px 22px; margin: 0; padding: 14px 0 4px; }
 .keys dt { font: 13px Consolas, ui-monospace, monospace; }
@@ -156,6 +171,7 @@ dialog li::marker { color: var(--lime); font-weight: 600; }
   <symbol id="gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3.500v2.500m0 12v2.500M3.500 12H6m12 0h2.500M6 6l1.800 1.800m8.400 8.400L18 18M18 6l-1.800 1.800M7.800 16.200 6 18"/></symbol>
   <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c5 5 5 12 0 17c-5-5-5-12 0-17Z"/></symbol>
   <symbol id="screen" viewBox="0 0 24 24"><rect x="3.500" y="5" width="17" height="11.500" rx="1.500"/><path d="M9 20h6"/></symbol>
+  <symbol id="cross" viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></symbol>
   <symbol id="tick" viewBox="0 0 24 24"><path d="m5 12.500 4.500 4.500L19 7.500"/></symbol>
   <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.600 5.600 7 7m10 10 1.400 1.400M18.400 5.600 17 7M7 17l-1.400 1.400"/></symbol>
   <symbol id="pauseI" viewBox="0 0 24 24"><path d="M9 6v12m6-12v12"/></symbol>
@@ -169,6 +185,7 @@ dialog li::marker { color: var(--lime); font-weight: 600; }
   <nav class="pill">
     <button data-page="home" data-t="navHome"></button>
     <button data-page="time" data-t="navTime"></button>
+    <button data-page="web" data-t="navWeb"></button>
     <button data-page="apps" data-t="navApps"></button>
     <button data-page="look" data-t="navLook"></button>
     <button data-page="more" data-t="navMore"></button>
@@ -232,6 +249,11 @@ dialog li::marker { color: var(--lime); font-weight: 600; }
         <label class="slide" id="breakBox"><span data-t="breakMin"></span><input type="range" id="breakMin" min="10" max="60" step="5"><output></output></label>
       </div>
     </div>
+  </section>
+
+  <section id="page-web">
+    <div class="top"><h1 data-t="navWeb"></h1><p id="webSub"></p></div>
+    <div id="web"></div>
   </section>
 
   <section id="page-apps">
@@ -327,6 +349,7 @@ const T = {
   evening: ['শুভ সন্ধ্যা', 'Good evening'],
   noon: ['শুভ দুপুর', 'Good afternoon'],
   morning: ['শুভ সকাল', 'Good morning'],
+  navWeb: ['ব্রাউজার', 'Browsers'],
   navApps: ['অ্যাপ', 'Apps'],
   navLook: ['রঙ', 'Colours'], navTime: ['সময়সূচি', 'Schedule'], navMore: ['সেটিংস', 'Settings'],
   isOn: ['ডার্ক মোড চালু', 'Dark mode is on'], isOff: ['ডার্ক মোড বন্ধ', 'Dark mode is off'], isPaused: ['কিছুক্ষণের জন্য থামানো', 'Paused'], isWaiting: ['সময়ের অপেক্ষায়', 'Waiting for its time'], isDead: ['অ্যাপ চলছে না', 'The app is not running'],
@@ -361,15 +384,26 @@ const T = {
   change: ['বদলান', 'Change'],
   breakEvery: ['প্রতি {n} মিনিটে', 'Every {n} minutes'],
   breakNone: ['বন্ধ', 'Off'],
-  dlgAdd: ['{b}-এ LightKiller যোগ করুন', 'Add LightKiller to {b}'],
-  dlgLinked: ['{b} যুক্ত আছে', '{b} is connected'],
-  linkedText: ['মূল সুইচ চাপলেই {b} ডার্ক বা আলো হবে, বন্ধ করতে হবে না।', '{b} goes dark and light with the main switch. You never have to close it.'],
+
+  dlgLinkedP: ['“{p}” যুক্ত আছে', '“{p}” is connected'], dlgAddP: ['“{p}” প্রোফাইলে LightKiller যোগ করুন', 'Add LightKiller to “{p}”'],
+  linkedText: ['এই প্রোফাইল এখন সাথে সাথে ডার্ক বা আলো হয়, {b} বন্ধ করতে হবে না।', 'This profile now goes dark and light at once. You never have to close {b}.'],
   add1: ['{b}-এর ঠিকানার ঘরে এটা বসিয়ে Enter চাপুন:', 'Paste this into the address bar of {b} and press Enter:'],
   add2: ['Developer mode চালু করুন।', 'Switch on Developer mode.'],
   add3: ['Load unpacked চাপুন, Folder ঘরে এটা বসিয়ে Select Folder দিন:', 'Press Load unpacked, paste this into the Folder box and press Select Folder:'],
   waitLink: ['{b}-এর অপেক্ষায়', 'Waiting for {b}'],
   copyIt: ['কপি', 'Copy'], copiedIt: ['কপি হয়েছে', 'Copied'],
   madeBy: ['ডেভেলপার: Sabbir', 'Developed by Sabbir'],
+  webOn: ['Chrome-এ শুধু পছন্দের প্রোফাইল ডার্ক হয়, বাকিগুলো যেমন আছে তেমনই থাকে', 'In Chrome only your favorite profiles go dark. All others stay as they are.'],
+  webOff: ['ডার্ক মোড এখন বন্ধ। নিচের সুইচগুলো ডার্ক চালু করলে কাজ করবে।', 'Dark mode is off now. These switches apply when it is on.'],
+  webAllText: ['বন্ধ করলে শুধু {b} আলো হবে, Windows ডার্ক থাকবে', 'Switch off to make only {b} light. Windows stays dark.'],
+  favs: ['পছন্দের প্রোফাইল', 'Favorites'], others: ['বাকি প্রোফাইল', 'Other profiles'],
+  noFavs: ['এখনো কোনো পছন্দের প্রোফাইল নেই। নিচ থেকে যোগ করুন।', 'No favorites yet. Add the profiles you want dark from the list below.'],
+  findP: ['নাম বা ইমেইল দিয়ে খুঁজুন', 'Search by name or email'], noFind: ['কিছু পাওয়া যায়নি', 'Nothing found'],
+  addFav: ['যোগ করুন', 'Add'], delFav: ['পছন্দ থেকে সরান', 'Remove from favorites'],
+  pNow: ['এখন ডার্ক', 'Dark now'], pLight: ['আলো', 'Light'], pClosed: ['এখন খোলা নেই', 'Not open now'], pNoHelper: ['হেলপার যোগ করা বাকি', 'Helper not added yet'], finish: ['শেষ করুন', 'Finish setup'],
+  openP: ['এই প্রোফাইল খুলুন', 'Open this profile'], add0: ['“{p}” প্রোফাইলের জানালা খুলুন:', 'Open a window of the profile “{p}”:'],
+  favN: ['{n}টি প্রোফাইল', 'Profiles: {n}'],
+  pick: ['বেছে নিন', 'Choose profiles'],
   setUp: ['যোগ করুন', 'Add it'], notLinked: ['যুক্ত নেই', 'Not connected'],
   close: ['ঠিক আছে', 'OK'],
   saved: ['সেভ হয়েছে', 'Saved'],
@@ -391,7 +425,7 @@ const RADIOS = ['mode', 'schedule'];
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const icon = (id, cls = '') => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('class', 'i ' + cls); s.setAttribute('aria-hidden', 'true'); const u = document.createElementNS('http://www.w3.org/2000/svg', 'use'); u.setAttribute('href', '#' + id); s.append(u); return s; };
-let S = null, lang = 'en', langShown = '', browsersShown = '', rulesShown = '', dialogShown = '', chartShown = '', setup = '', copied = '', openSelect = false;
+let S = null, lang = 'en', langShown = '', browsersShown = '', rulesShown = '', dialogShown = '', chartShown = '', webShown = '', setup = '', copied = '', openSelect = false;
 const num = (n) => lang === 'bn' ? String(n).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]) : String(n);
 const pick = (pair) => pair[lang === 'en' ? 1 : 0];
 const t = (k, v = {}) => pick(T[k]).replace(/\{(\w)\}/g, (_, x) => v[x]);
@@ -425,7 +459,7 @@ function buildTexts() {
     return el('label', {}, input, tile);
   }));
   $('city').replaceChildren(...Object.entries(CITIES).map(([id, n]) => el('option', { value: id, textContent: pick(n) })));
-  langShown = lang; browsersShown = rulesShown = dialogShown = chartShown = '';
+  langShown = lang; browsersShown = rulesShown = dialogShown = chartShown = webShown = '';
 }
 
 function button(label, cls, run) {
@@ -434,8 +468,80 @@ function button(label, cls, run) {
   return b;
 }
 
+const favs = (b) => b.profiles.filter((p) => p.fav);
+const many = (b) => b.id === 'chrome'; // only Chrome has a list of profiles
+const lit = (b) => b.dark && b.linked && (!many(b) || favs(b).some((p) => p.linked && p.dark));
+
+async function change(send) {
+  const ok = await send;
+  toast(ok ? 'saved' : 'notSaved', !ok);
+  refresh();
+}
+
+function cardPressed(b) {
+  if (many(b) && !favs(b).length) return page('web');
+  if (!many(b) && !b.linked) return startSetup(b);
+  if (S.settings.on) return change(setPlace(b.id, !b.dark));
+  setPlace(b.id, true);
+  save({ on: true });
+}
+
+const webFind = {};
+function buildWeb(live) {
+  $('webSub').textContent = t(live ? 'webOn' : 'webOff');
+  const key = JSON.stringify([S.browsers, live, lang, webFind]);
+  if (key === webShown) return;
+  webShown = key;
+  const active = document.activeElement, was = active?.dataset?.find, at = active?.selectionStart;
+  const toggle = (label, on, run) => {
+    const input = el('input', { type: 'checkbox', checked: on });
+    input.setAttribute('aria-label', label);
+    input.addEventListener('change', () => run(input.checked));
+    return el('span', { className: 'switch' }, input, el('i'));
+  };
+  const who = (p, note) => el('span', { className: 'who' }, el('span', { className: 'face', textContent: [...p.name][0] }), el('span', {}, el('b', { textContent: p.name }), el('small', { textContent: [p.email, note].filter(Boolean).join(' · ') })));
+  $('web').replaceChildren(...S.browsers.map((b) => {
+    const short = b.name.replace(/^(Google|Microsoft) /, ''), at = (p) => b.id + '/' + p.dir;
+    const list = favs(b), rest = b.profiles.filter((p) => !p.fav), q = (webFind[b.id] || '').trim().toLowerCase();
+    const shown = rest.filter((p) => (p.name + ' ' + p.email).toLowerCase().includes(q));
+    const card = el('div', { className: 'card web' }, el('div', { className: 'row' }, el('span', {}, el('h2', { textContent: short }), el('small', { textContent: t('webAllText', { b: short }) })),
+      many(b) || b.linked ? toggle(short, b.dark, (on) => change(setPlace(b.id, on))) : button(t('setUp'), '', () => startSetup(b))));
+    if (!many(b)) return card;
+    card.append(el('h3', { textContent: t('favs') }));
+    if (!list.length) card.append(el('p', { className: 'sub', textContent: t('noFavs') }));
+    else card.append(el('div', { className: 'table' + (b.dark ? '' : ' dim') }, ...list.map((p) => {
+      const word = !p.added ? 'pNoHelper' : !p.linked ? 'pClosed' : live && b.dark && p.dark ? 'pNow' : 'pLight';
+      const drop = el('button', { className: 'round', title: t('delFav') }, icon('cross'));
+      drop.setAttribute('aria-label', t('delFav') + ': ' + p.name);
+      drop.addEventListener('click', () => change(setFavorite(at(p), false)));
+      return el('div', { className: 'row' }, who(p, t(word)), el('span', { className: 'ends' },
+        p.added ? toggle(p.name, p.dark, (on) => change(setPlace(at(p), on))) : button(t('finish'), 'main', () => startSetup(b, p)), drop));
+    })));
+    if (rest.length) {
+      card.append(el('h3', { textContent: t('others') }));
+      if (rest.length > 5) {
+        const find = el('input', { type: 'search', className: 'find', placeholder: t('findP'), value: webFind[b.id] || '' });
+        find.dataset.find = b.id;
+        find.setAttribute('aria-label', t('findP'));
+        find.addEventListener('input', () => { webFind[b.id] = find.value; buildWeb(live); });
+        card.append(find);
+      }
+      card.append(el('div', { className: 'table pickList' }, ...(shown.length ? shown.map((p) => el('div', { className: 'row' }, who(p, ''),
+        button(t('addFav'), '', async () => { webFind[b.id] = ''; await change(setFavorite(at(p), true)); if (!p.added) startSetup(b, p); }))) : [el('div', { className: 'row' }, el('small', { textContent: t('noFind') }))])));
+    }
+    return card;
+  }));
+  if (was) { const f = document.querySelector(`[data-find="${was}"]`); f?.focus(); f?.setSelectionRange(at, at); }
+}
+
+function startSetup(b, p) {
+  setup = p ? b.id + '/' + p.dir : b.id;
+  copied = '';
+  buildDialog();
+}
+
 function buildPlaces(state) {
-  const key = JSON.stringify([S.browsers.map((b) => [b.id, b.linked, b.known]), S.settings.winTheme, S.settings.on, state, lang]);
+  const key = JSON.stringify([S.browsers.map((b) => [b.id, b.linked, b.dark, favs(b).length]), S.settings.winTheme, S.settings.on, state, lang]);
   if (key === browsersShown) return;
   browsersShown = key;
   const place = (i, name, what, on, run, word = on ? 'active' : 'inactive') => {
@@ -446,7 +552,7 @@ function buildPlaces(state) {
   };
   $('places').replaceChildren(
     place('screen', 'Windows', t('apps'), S.settings.winTheme && state === 'on1', () => save(S.settings.on ? { winTheme: !S.settings.winTheme } : { on: true, winTheme: true }), S.settings.winTheme ? { on1: 'active' }[state] || state : 'inactive'),
-    ...S.browsers.map((b) => place('globe', b.name.replace(/^(Google|Microsoft) /, ''), t('sites'), b.linked && state === 'on1', () => { setup = b.id; copied = ''; buildDialog(); }, b.linked ? { on1: 'active' }[state] || state : b.known ? 'notLinked' : 'setUp')));
+    ...S.browsers.map((b) => place('globe', b.name.replace(/^(Google|Microsoft) /, ''), favs(b).length ? t('favN', { n: num(favs(b).length) }) : t('sites'), lit(b) && state === 'on1', () => cardPressed(b), many(b) && !favs(b).length ? 'pick' : !many(b) && !b.linked ? 'setUp' : !b.dark ? 'off1' : !b.linked ? 'notLinked' : { on1: 'active' }[state] || state)));
 }
 
 const spent = (sec) => { const m = Math.floor(sec / 60); return m < 60 ? t('m', { m: num(m) }) : t('hm', { h: num(Math.floor(m / 60)), m: num(m % 60) }); };
@@ -481,19 +587,19 @@ async function copy(what) {
 }
 
 function buildDialog() {
-  const d = $('dialog'), b = S.browsers.find((x) => x.id === setup);
-  const key = JSON.stringify([setup, b?.linked, copied, lang]);
+  const d = $('dialog'), b = S.browsers.find((x) => setup.split('/')[0] === x.id), p = b?.profiles.find((x) => b.id + '/' + x.dir === setup) || (b && !many(b) ? { ...b, whole: true } : null);
+  const key = JSON.stringify([setup, p?.linked, copied, lang]);
   if (key === dialogShown) return;
   dialogShown = key;
-  if (!b) { if (d.open) d.close(); return; }
-  const v = { b: b.name }, address = (b.id === 'edge' ? 'edge' : b.id === 'brave' ? 'brave' : b.id === 'vivaldi' ? 'vivaldi' : 'chrome') + '://extensions';
+  if (!p) { if (d.open) d.close(); return; }
+  const v = { b: b.name, p: p.name.replace(/^(Google|Microsoft) /, '') }, address = (b.id === 'edge' ? 'edge' : b.id === 'brave' ? 'brave' : b.id === 'vivaldi' ? 'vivaldi' : 'chrome') + '://extensions';
   const done = () => { setup = ''; buildDialog(); };
   const step = (k, what) => el('li', {}, t(k, v), ...(what ? [el('span', { className: 'copy' }, el('code', { textContent: what }), button(t(copied === what ? 'copiedIt' : 'copyIt'), '', () => copy(what)))] : []));
-  $('dlgTitle').textContent = t(b.linked ? 'dlgLinked' : 'dlgAdd', v);
-  $('dlgBody').replaceChildren(...(b.linked ? [el('p', { className: 'wait' }, icon('tick', 'tick'), t('linkedText', v))] : [
-    el('ol', {}, step('add1', address), step('add2'), step('add3', S.helperDir)),
-    el('p', { className: 'wait' }, el('span', { className: 'spin' }), t('waitLink', v))]));
-  $('dlgActs').replaceChildren(button(t(b.linked ? 'close' : 'cancel'), b.linked ? 'main' : '', done));
+  $('dlgTitle').textContent = t(p.linked ? 'dlgLinkedP' : 'dlgAddP', v);
+  $('dlgBody').replaceChildren(...(p.linked ? [el('p', { className: 'wait' }, icon('tick', 'tick'), t('linkedText', v))] : [
+    el('ol', {}, p.whole ? '' : el('li', {}, t('add0', v), el('div', { style: 'margin:8px 0 6px' }, button(t('openP'), '', () => openProfile(b.id, p.dir)))), step('add1', address), step('add2'), step('add3', S.helperDir)),
+    el('p', { className: 'wait' }, el('span', { className: 'spin' }), t('waitLink', { b: p.name }))]));
+  $('dlgActs').replaceChildren(button(t(p.linked ? 'close' : 'cancel'), p.linked ? 'main' : '', done));
   if (!d.open) d.showModal();
 }
 $('dialog').addEventListener('close', () => { setup = ''; dialogShown = ''; });
@@ -528,7 +634,7 @@ function headline(s, st) {
   if (!st.active) return ['isWaiting', s.schedule === 'sun' ? t('waitSun') : t('waitHours', { t: num(s.from) })];
   if (s.mode !== 'normal') return ['isOn', t('onFilter')];
   if (!s.winTheme) return ['isOn', t('onNoWin')];
-  return ['isOn', t(!S.browsers.length ? 'onPlain' : S.browsers.some((b) => b.linked) ? 'onText' : 'onTodo')];
+  return ['isOn', t(!S.browsers.length ? 'onPlain' : S.browsers.some(lit) ? 'onText' : S.browsers.some((b) => b.linked) ? 'onPlain' : 'onTodo')];
 }
 
 function render() {
@@ -566,11 +672,11 @@ function render() {
   press('railOn', s.on); press('railOff', !s.on); press('railPause', st.paused);
   press('railWarm', s.warmth > 0); press('railGray', s.gray); press('railBreak', s.break);
 
-  const all = S.browsers.length + 1, on = (live ? S.browsers.filter((b) => b.linked).length : 0) + (s.winTheme && live ? 1 : 0);
+  const all = S.browsers.length + 1, on = (live ? S.browsers.filter(lit).length : 0) + (s.winTheme && live ? 1 : 0);
   $('count').textContent = t('placesOf', { a: num(all), b: num(on) });
   $('planText').textContent = s.schedule === 'sun' ? t('planSun', { c: pick(CITIES[s.city]) }) : s.schedule === 'hours' ? t('planHours', { a: num(s.from), b: num(s.to) }) : t('planAlways');
   $('breakState').textContent = s.break ? t('breakEvery', { n: num(s.breakMin) }) : t('breakNone');
-  buildPlaces(state); buildChart(); buildDialog(); buildRules();
+  buildPlaces(state); buildChart(); buildDialog(); buildWeb(live); buildRules();
 }
 
 let asking = 0;
@@ -614,7 +720,7 @@ $('railBreak').addEventListener('click', () => save({ break: !S.settings.break }
 for (const b of document.querySelectorAll('[data-focus]')) b.addEventListener('click', () => { $(b.dataset.focus).focus(); $(b.dataset.focus).scrollIntoView({ block: 'center' }); });
 $('log2').addEventListener('click', () => openLog());
 $('log').addEventListener('click', () => openLog());
-$('reset').addEventListener('click', () => save({ on: true, mode: 'normal', theme: 'charcoal', brightness: 100, warmth: 0, contrast: 100, gray: false, schedule: 'always', from: '18:00', to: '07:00', winTheme: true, fullscreenOff: true, break: false, breakMin: 20 }));
+$('reset').addEventListener('click', () => save({ on: true, mode: 'normal', theme: 'charcoal', brightness: 100, warmth: 0, contrast: 100, gray: false, schedule: 'always', from: '18:00', to: '07:00', winTheme: true, light: [], fullscreenOff: true, break: false, breakMin: 20 }));
 page('home');
 refresh();
 setInterval(() => { if (!document.hidden) refresh(); }, 1000);

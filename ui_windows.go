@@ -16,6 +16,7 @@ import (
 	webview2 "github.com/jchv/go-webview2"
 	"github.com/jchv/go-webview2/webviewloader"
 	"golang.org/x/sys/windows"
+	"golang.org/x/sys/windows/registry"
 )
 
 //go:embed ui
@@ -50,17 +51,69 @@ type browserInfo struct {
 	ID     string `json:"id"`
 	Name   string `json:"name"`
 	Linked bool   `json:"linked"` // the helper extension is connected
-	Known  bool   `json:"known"`  // it was connected before
+	Dark   bool   `json:"dark"`   // follows the main switch
+
+	Profiles []profileInfo `json:"profiles"` // Chrome only
 }
 
-func listBrowsers(known []string) []browserInfo {
+type profileInfo struct {
+	Dir    string `json:"dir"`
+	Name   string `json:"name"`
+	Email  string `json:"email"`
+	Added  bool   `json:"added"`
+	Linked bool   `json:"linked"`
+	Dark   bool   `json:"dark"`
+	Fav    bool   `json:"fav"`
+}
+
+var browserStates = stateReader{} // used by the window's own thread only
+
+func listBrowsers(s Settings) []browserInfo {
 	out := []browserInfo{}
 	for _, b := range darkBrowsers {
-		if _, err := os.Stat(b.stateFile()); err == nil {
-			out = append(out, browserInfo{b.ID, b.Name, helperRunning(b.ID), slices.Contains(known, b.ID)})
+		if _, err := os.Stat(b.stateFile()); err != nil {
+			continue
 		}
+		info := browserInfo{ID: b.ID, Name: b.Name, Linked: helperRunning(b.ID), Dark: !slices.Contains(s.Light, b.ID), Profiles: []profileInfo{}}
+		if !hasProfiles(b.ID) {
+			out = append(out, info)
+			continue
+		}
+		for _, p := range browserStates.read(b).profiles {
+			linked := helperRunning(place(b.ID, p.Dir))
+			info.Profiles = append(info.Profiles, profileInfo{p.Dir, p.Name, p.Email, p.Added || linked, linked, !slices.Contains(s.Light, place(b.ID, p.Dir)), slices.Contains(s.Favorites, place(b.ID, p.Dir))})
+		}
+		out = append(out, info)
 	}
 	return out
+}
+
+func browserPath(exe string) string {
+	for _, root := range []registry.Key{registry.CURRENT_USER, registry.LOCAL_MACHINE} {
+		k, err := registry.OpenKey(root, `Software\Microsoft\Windows\CurrentVersion\App Paths\`+exe, registry.QUERY_VALUE)
+		if err != nil {
+			continue
+		}
+		p, _, err := k.GetStringValue("")
+		k.Close()
+		if err == nil {
+			return strings.Trim(p, `"`)
+		}
+	}
+	return ""
+}
+
+// openProfile shows a window of that profile, so the helper can be added there.
+func openProfile(id, dir string) bool {
+	for _, b := range darkBrowsers {
+		if b.ID != id || !slices.ContainsFunc(browserStates.read(b).profiles, func(p Profile) bool { return p.Dir == dir }) {
+			continue
+		}
+		if p := browserPath(b.Exe); p != "" {
+			return exec.Command(p, "--profile-directory="+dir, "--new-window").Start() == nil
+		}
+	}
+	return false
 }
 
 func uiState() map[string]any {
@@ -71,7 +124,7 @@ func uiState() map[string]any {
 	st := engineStatus()
 	s := loadSettings()
 	return map[string]any{
-		"settings": s, "recent": recent, "browsers": listBrowsers(s.Helpers), "helperDir": extensionDir(), "version": version,
+		"settings": s, "recent": recent, "browsers": listBrowsers(s), "helperDir": extensionDir(), "version": version,
 		"week": loadStats().week(time.Now()),
 		"status": map[string]any{
 			"alive": st != 0, "active": st&1 != 0, "paused": st&2 != 0, "failed": st&4 != 0,
@@ -115,6 +168,13 @@ func runUI() {
 	w.SetSize(int(min(scale(640), width)), int(min(scale(520), height)), webview2.HintMin)
 	w.Bind("getState", uiState)
 	w.Bind("setSettings", func(patch json.RawMessage, via string) bool { return sendEngine(request{Set: patch, Via: via}) })
+	w.Bind("setPlace", func(place string, dark bool) bool {
+		return sendEngine(request{Cmd: "place", Place: place, Dark: dark, Via: "browsers page"})
+	})
+	w.Bind("setFavorite", func(place string, on bool) bool {
+		return sendEngine(request{Cmd: "favorite", Place: place, Dark: on, Via: "browsers page"})
+	})
+	w.Bind("openProfile", openProfile)
 	w.Bind("pauseFor", func(min int) bool { return sendEngine(request{Cmd: "pause", Min: min}) })
 	w.Bind("openLog", func() {
 		shellOpen("notepad.exe", `"`+filepath.Join(dataDir(), "log.txt")+`"`)

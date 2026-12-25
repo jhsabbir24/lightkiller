@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 )
@@ -206,5 +207,54 @@ func TestStats(t *testing.T) {
 	}
 	if len(s) != keepDays {
 		t.Errorf("kept %d days", len(s))
+	}
+}
+
+func TestProfiles(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("LOCALAPPDATA", root)
+	b := darkBrowsers[0]
+	os.MkdirAll(b.helperStore("Profile 2"), 0o755)
+	os.WriteFile(b.stateFile(), []byte(`{"profile":{"info_cache":{"Profile 2":{"name":"Work","user_name":"w@x.y"},"Default":{"name":"Me"},"../bad":{"name":"no"},"Profile 9":{"name":""}},"profiles_order":["Profile 2","Default"]}}`), 0o600)
+	r := stateReader{}
+	got := r.read(b).profiles
+	want := []Profile{{"Profile 2", "Work", "w@x.y", true}, {"Default", "Me", "", false}, {"Profile 9", "Profile 9", "", false}}
+	if !slices.Equal(got, want) {
+		t.Fatalf("%+v", got)
+	}
+	mark := "0123456789abcdef-mark"
+	if d := b.findProfile(got, mark); d != "" {
+		t.Error(d)
+	}
+	os.WriteFile(filepath.Join(b.helperStore("Profile 2"), "000003.log"), []byte("xx"+mark+"yy"), 0o600)
+	if d := b.findProfile(got, mark); d != "Profile 2" {
+		t.Error(d)
+	}
+	s := defaultSettings()
+	if s.darkIn("chrome", "Profile 2") {
+		t.Error("only favorites go dark")
+	}
+	s.setFavorite("chrome/Profile 2", true)
+	s.setFavorite("chrome/Default", true)
+	s.setDarkIn("chrome/Profile 2", false)
+	s.setDarkIn("chrome/Profile 2", false)
+	if s.darkIn("chrome", "Profile 2") || !s.darkIn("chrome", "Default") || len(s.Light) != 1 {
+		t.Error("one profile", s.Light)
+	}
+	s.setDarkIn("chrome", false)
+	s.setDarkIn("chrome/Profile 2", true)
+	if s.darkIn("chrome", "Default") || s.darkIn("chrome", "Profile 2") {
+		t.Error("whole browser", s.Light)
+	}
+	s.setDarkIn("chrome", true)
+	s.setFavorite("chrome/Default", false)
+	if s.darkIn("chrome", "Default") || !s.darkIn("chrome", "Profile 2") {
+		t.Error("favorite removed", s.Favorites)
+	}
+	if s.setDarkIn("edge", true); !s.darkIn("edge", "") {
+		t.Error("edge has no favorites")
+	}
+	if s.setDarkIn("edge", false); s.darkIn("edge", "") || !s.darkIn("chrome", "Profile 2") {
+		t.Error("edge alone")
 	}
 }

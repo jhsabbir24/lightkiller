@@ -23,9 +23,8 @@ import (
 var extensionFiles embed.FS
 
 const (
-	hostName    = "com.lightkiller.host"
-	extensionID = "pjnhknolbliinhpkenkngdngbcenncba" // follows from "key" in extension/manifest.json
-	hostStop    = `Local\LightKillerHostStop`
+	hostName = "com.lightkiller.host"
+	hostStop = `Local\LightKillerHostStop`
 )
 
 func extensionDir() string         { return filepath.Join(installDir(), "Browser helper") }
@@ -46,13 +45,18 @@ func helperRunning(id string) bool {
 
 type hostState struct {
 	Version string `json:"version"`
-	On      bool   `json:"on"`
+	On      bool   `json:"on"`      // dark in this profile
+	Main    bool   `json:"main"`    // the main switch
+	Profile string `json:"profile"` // its name, empty while unknown
+	Own     bool   `json:"own"`     // this profile and its browser are set to follow the main switch
 	BuiltIn bool   `json:"builtIn"` // the browser's own dark flag is still on
 }
 
 type hostRequest struct {
 	Browser string `json:"browser"`
+	Mark    string `json:"mark"`
 	On      *bool  `json:"on"`
+	Here    *bool  `json:"here"` // dark in this profile only
 	Open    bool   `json:"open"`
 }
 
@@ -97,8 +101,10 @@ func runHost() {
 			requests <- q
 		}
 	}()
-	browser := -1
+	states := stateReader{}
+	var br *Browser
 	var last *hostState
+	mark, profile, tries := "", Profile{}, 0
 	began, seen, lost := time.Now(), false, 0
 	for {
 		select {
@@ -106,13 +112,25 @@ func runHost() {
 			if !open { // the browser closed
 				return
 			}
-			if i := slices.IndexFunc(darkBrowsers, func(b Browser) bool { return b.ID == q.Browser }); i >= 0 && browser < 0 {
-				browser = i
-				windows.CreateMutex(nil, false, utf16(helperMutex(q.Browser))) // held until this process ends
-				sendEngine(request{Cmd: "helper", Via: q.Browser})
+			if i := slices.IndexFunc(darkBrowsers, func(b Browser) bool { return b.ID == q.Browser }); i >= 0 && br == nil {
+				br, mark = &darkBrowsers[i], q.Mark
+				windows.CreateMutex(nil, false, utf16(helperMutex(br.ID))) // held until this process ends
+				sendEngine(request{Cmd: "helper", Via: br.ID})
 			}
 			if q.On != nil {
 				turnAll(*q.On)
+			}
+			if q.Here != nil && br != nil {
+				if *q.Here {
+					sendEngine(request{Cmd: "place", Place: br.ID, Dark: true, Via: "browser"})
+					if profile.Dir != "" {
+						sendEngine(request{Cmd: "favorite", Place: place(br.ID, profile.Dir), Dark: true, Via: "browser"})
+					}
+				}
+				sendEngine(request{Cmd: "place", Place: place(br.ID, profile.Dir), Dark: *q.Here, Via: "browser"})
+				if *q.Here && engineStatus()&1 == 0 {
+					turnAll(true)
+				}
 			}
 			if q.Open {
 				start(false)
@@ -123,18 +141,45 @@ func runHost() {
 		if r, _ := windows.WaitForSingleObject(stop, 0); r == windows.WAIT_OBJECT_0 {
 			return // the app is being updated or removed
 		}
+		if br == nil {
+			continue
+		}
+		state := states.read(*br)
+		if hasProfiles(br.ID) && profile.Dir == "" && tries < 40 {
+			tries++
+			dir := br.findProfile(state.profiles, mark)
+			if added := slices.DeleteFunc(slices.Clone(state.profiles), func(p Profile) bool { return !p.Added }); dir == "" && tries > 6 && len(added) == 1 {
+				dir = added[0].Dir
+			}
+			if dir == "" && tries < 7 {
+				continue // the browser may still be writing it
+			}
+			if dir != "" {
+				windows.CreateMutex(nil, false, utf16(helperMutex(place(br.ID, dir))))
+				for i := 0; i < 20 && !sendEngine(request{Cmd: "helper", Via: place(br.ID, dir)}); i++ {
+					time.Sleep(500 * time.Millisecond) // the app may still be starting
+				}
+				profile.Dir = dir
+			}
+		}
+		for _, p := range state.profiles {
+			if p.Dir == profile.Dir {
+				profile = p // it may have been renamed
+			}
+		}
 		st := engineStatus()
 		on := st&1 != 0
+		s := loadSettings()
 		if st != 0 {
 			seen, lost = true, 0
 		} else if lost++; seen && lost < 8 { // perhaps only an update
 			continue
 		} else if !seen && time.Since(began) < 2*time.Minute { // the PC just started, the app comes up in a moment
-			s := loadSettings()
 			on = s.On && s.scheduledOn(time.Now())
 		}
-		now := hostState{version, on, browser >= 0 && forceDarkOn(darkBrowsers[browser].stateFile())}
-		if browser < 0 || last != nil && *last == now {
+		own := s.darkIn(br.ID, profile.Dir)
+		now := hostState{version, on && own, on, profile.Name, own, state.dark}
+		if last != nil && *last == now {
 			continue
 		}
 		if writeHost(os.Stdout, now) != nil {

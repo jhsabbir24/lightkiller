@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
+	"strings"
 	"time"
 	"unsafe"
 
@@ -99,10 +100,12 @@ type copyData struct {
 }
 
 type request struct {
-	Set json.RawMessage `json:"set"`
-	Cmd string          `json:"cmd"`
-	Min int             `json:"min"`
-	Via string          `json:"via"` // what was pressed, for the log
+	Set   json.RawMessage `json:"set"`
+	Cmd   string          `json:"cmd"`
+	Min   int             `json:"min"`
+	Place string          `json:"place"` // for "place" and "favorite": a browser or profile
+	Dark  bool            `json:"dark"`
+	Via   string          `json:"via"` // what was pressed, for the log
 }
 
 func runEngine() {
@@ -239,12 +242,27 @@ func (e *engine) handle(r request) {
 		}
 	case "debug":
 		e.debug = !e.debug
+	case "place":
+		if r.Place != "" && len(r.Place) < 200 {
+			e.s.setDarkIn(r.Place, r.Dark)
+			e.save()
+			logLine("%.60q dark=%t (%.40q)", r.Place, r.Dark, r.Via)
+		}
+	case "favorite":
+		if r.Place != "" && len(r.Place) < 200 {
+			e.s.setFavorite(r.Place, r.Dark)
+			e.save()
+			logLine("%.60q favorite=%t (%.40q)", r.Place, r.Dark, r.Via)
+		}
 	case "helper":
 		if !slices.Contains(e.s.Helpers, r.Via) {
 			e.s.Helpers = append(e.s.Helpers, r.Via)
+			if strings.Contains(r.Via, "/") { // someone added the helper to this profile by hand
+				e.s.setFavorite(r.Via, true)
+			}
 			e.save()
 		}
-		logLine("helper connected: %.20q", r.Via)
+		logLine("helper connected: %.60q", r.Via)
 		e.readBrowserFlags()
 	case "quit":
 		call("PostMessageW", e.hwnd, 0x10, 0, 0)

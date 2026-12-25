@@ -6,6 +6,7 @@ Developed by **Sabbir**.
 
 - **One switch** makes Windows, Chrome and Edge dark or light together, without closing anything.
 - **Dark websites** in Chrome, Edge, Brave and Vivaldi through a small helper that the app controls. Photos keep their colours, and dark logos are lifted so they stay readable.
+- **Your choice per browser**: Chrome and Edge each have their own switch, and in Chrome you pick the favorite profiles that go dark. All other profiles stay as they are.
 - **Eye comfort**: brightness, warm light, greyscale and eye break reminders.
 - **Schedule**: always, sunset to sunrise, or your own hours.
 - **Overview** with dark hours for the last seven days. The record stays on the PC.
@@ -21,7 +22,7 @@ Needs Windows 10 or 11 (64-bit) and the Microsoft Edge WebView2 Runtime, which W
 
 ### Add it to the browser (once)
 
-Open LightKiller, press the card of your browser and follow the three steps. They load the helper from `%LOCALAPPDATA%\Programs\LightKiller\Browser helper`. To keep one site light, press the LightKiller button in the browser toolbar.
+Open the Browsers page in LightKiller, add a Chrome profile to Favorites (or press Add it for Edge) and follow the steps. Chrome keeps extensions per profile, so each favorite needs this once. They load the helper from `%LOCALAPPDATA%\Programs\LightKiller\Browser helper`. To keep one site light, press the LightKiller button in the browser toolbar.
 
 ## Shortcuts
 
