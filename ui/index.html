@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="bn">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <title>LightKiller</title>
@@ -259,7 +259,7 @@ dialog li::marker { color: var(--lime); font-weight: 600; }
     <div class="card">
       <h2 data-t="general"></h2>
       <div>
-        <label class="row"><span data-t="lang"></span><select id="lang"><option value="bn">বাংলা</option><option value="en">English</option></select></label>
+        <label class="row"><span data-t="lang"></span><select id="lang"><option value="en">English</option><option value="bn">বাংলা</option></select></label>
         <label class="row"><span data-t="autostart"></span><span class="switch"><input type="checkbox" id="autostart"><i></i></span></label>
         <label class="row"><span><span data-t="fullscreen"></span><small data-t="fullscreenText"></small></span><span class="switch"><input type="checkbox" id="fullscreenOff"><i></i></span></label>
       </div>
@@ -386,7 +386,7 @@ const RADIOS = ['mode', 'schedule'];
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const icon = (id, cls = '') => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('class', 'i ' + cls); s.setAttribute('aria-hidden', 'true'); const u = document.createElementNS('http://www.w3.org/2000/svg', 'use'); u.setAttribute('href', '#' + id); s.append(u); return s; };
-let S = null, lang = 'bn', langShown = '', browsersShown = '', rulesShown = '', dialogShown = '', chartShown = '', wanted = true, openSelect = false;
+let S = null, lang = 'en', langShown = '', browsersShown = '', rulesShown = '', dialogShown = '', chartShown = '', wanted = true, openSelect = false;
 const num = (n) => lang === 'bn' ? String(n).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]) : String(n);
 const pick = (pair) => pair[lang === 'en' ? 1 : 0];
 const t = (k, v = {}) => pick(T[k]).replace(/\{(\w)\}/g, (_, x) => v[x]);

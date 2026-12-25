@@ -42,7 +42,7 @@ func defaultSettings() Settings {
 	return Settings{
 		On: true, Mode: "normal", Theme: "charcoal", Brightness: 100, Warmth: 0, Contrast: 100,
 		Schedule: "always", From: "18:00", To: "07:00", City: "dhaka",
-		WinTheme: true, FullscreenOff: true, BreakMin: 20, Autostart: true, Lang: "bn",
+		WinTheme: true, FullscreenOff: true, BreakMin: 20, Autostart: true, Lang: "en",
 		Rules: map[string]string{},
 	}
 }

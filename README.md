@@ -7,7 +7,7 @@ Dark mode for the whole Windows PC, made for people who work at night.
 - **Eye comfort**: brightness, warm light, greyscale and eye break reminders.
 - **Schedule**: always, sunset to sunrise, or your own hours.
 - **Overview** with dark hours for the last seven days. The record stays on the PC.
-- Bangla and English.
+- English, with Bangla as an option.
 
 Optional: a full-screen colour filter with six themes, and rules for single apps (experimental).
 
