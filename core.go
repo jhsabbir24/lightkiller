@@ -30,7 +30,8 @@ type Settings struct {
 	Rules         map[string]string `json:"rules"` // exe name -> dark, soft, off, invert
 
 	SavedTheme   *SavedTheme `json:"savedTheme,omitempty"`   // Windows theme before the app changed it
-	BrowserFlags []string    `json:"browserFlags,omitempty"` // browsers whose dark flag this app turned on
+	BrowserFlags []string    `json:"browserFlags,omitempty"` // browsers whose dark flag version 1.0 turned on
+	Helpers      []string    `json:"helpers,omitempty"`      // browsers that have had the helper extension connected
 }
 
 type SavedTheme struct {

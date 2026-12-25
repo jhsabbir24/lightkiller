@@ -239,7 +239,12 @@ func (e *engine) handle(r request) {
 		}
 	case "debug":
 		e.debug = !e.debug
-	case "flags":
+	case "helper":
+		if !slices.Contains(e.s.Helpers, r.Via) {
+			e.s.Helpers = append(e.s.Helpers, r.Via)
+			e.save()
+		}
+		logLine("helper connected: %.20q", r.Via)
 		e.readBrowserFlags()
 	case "quit":
 		call("PostMessageW", e.hwnd, 0x10, 0, 0)
@@ -440,6 +445,7 @@ func (e *engine) tick() {
 	e.ticks++
 	if e.ticks%(5000/tickMs) == 0 {
 		e.readBrowserFlags()
+		e.dropBrowserFlags()
 		if !e.failed && e.shown == e.target {
 			if m, ok := getEffect(); ok && !near(m, e.shown) {
 				setEffect(e.shown) // the graphics driver was reset
@@ -521,7 +527,20 @@ func (e *engine) breakReminder() {
 
 func (e *engine) readBrowserFlags() {
 	for _, b := range darkBrowsers {
-		e.flags[b.Exe] = forceDarkOn(b.stateFile())
+		e.flags[b.Exe] = forceDarkOn(b.stateFile()) || helperRunning(b.ID)
+	}
+}
+
+// dropBrowserFlags puts back what version 1.0 changed, once the helper has taken over and the
+// browser is closed. Until then the helper keeps the old setting from showing.
+func (e *engine) dropBrowserFlags() {
+	for _, b := range darkBrowsers {
+		if slices.Contains(e.s.BrowserFlags, b.ID) && slices.Contains(e.s.Helpers, b.ID) && !isRunning(b.Exe) {
+			err := setForceDark(b.stateFile(), false)
+			logLine("%s: own dark setting put back: %v", b.ID, err)
+			e.s.BrowserFlags = slices.DeleteFunc(slices.Clone(e.s.BrowserFlags), func(x string) bool { return x == b.ID })
+			e.save()
+		}
 	}
 }
 

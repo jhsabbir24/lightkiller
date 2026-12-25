@@ -1,0 +1,7 @@
+@media screen {
+  html:not([data-lightkiller]), html:not([data-lightkiller]) body, html:not([data-lightkiller]) body :not(iframe) {
+    background-color: #181a1b !important;
+    color: #e8e6e3 !important;
+    border-color: #181a1b !important;
+  }
+}

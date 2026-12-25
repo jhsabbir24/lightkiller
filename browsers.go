@@ -7,19 +7,20 @@ import (
 	"strings"
 )
 
-// Chromium browsers can darken every page themselves and leave photos alone. The switch is
-// their own "Auto Dark Mode for Web Contents" setting, stored for all profiles in one file.
+// Version 1.0 switched on the browsers' own "Auto Dark Mode for Web Contents" setting, stored for
+// all profiles in one file. It leaves dark logos unreadable and needs a restart, so the helper
+// extension took over and this code only puts the setting back.
 const darkFlag = "enable-force-dark"
 
 type Browser struct {
-	ID, Name, Exe, Dir string
+	ID, Name, Exe, Dir, Key string
 }
 
 var darkBrowsers = []Browser{
-	{"chrome", "Google Chrome", "chrome.exe", `Google/Chrome/User Data`},
-	{"edge", "Microsoft Edge", "msedge.exe", `Microsoft/Edge/User Data`},
-	{"brave", "Brave", "brave.exe", `BraveSoftware/Brave-Browser/User Data`},
-	{"vivaldi", "Vivaldi", "vivaldi.exe", `Vivaldi/User Data`},
+	{"chrome", "Google Chrome", "chrome.exe", `Google/Chrome/User Data`, `Software\Google\Chrome`},
+	{"edge", "Microsoft Edge", "msedge.exe", `Microsoft/Edge/User Data`, `Software\Microsoft\Edge`},
+	{"brave", "Brave", "brave.exe", `BraveSoftware/Brave-Browser/User Data`, `Software\BraveSoftware\Brave-Browser`},
+	{"vivaldi", "Vivaldi", "vivaldi.exe", `Vivaldi/User Data`, `Software\Vivaldi`},
 }
 
 func (b Browser) stateFile() string {

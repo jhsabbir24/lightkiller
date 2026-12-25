@@ -126,6 +126,9 @@ dialog::backdrop { background: rgb(0 0 0 / .62); }
 dialog h2 { margin: 0 0 12px; font-size: 20px; line-height: 1.4; }
 dialog ol { margin: 0 0 18px; padding-left: 22px; }
 dialog li { padding: 4px 0 4px 4px; }
+.copy { display: flex; align-items: center; gap: 8px; margin: 8px 0 6px; padding: 6px 6px 6px 13px; border-radius: 14px; background: var(--inset); }
+.copy code { flex: 1; min-width: 0; overflow-wrap: anywhere; font: 13px/1.45 Consolas, monospace; user-select: all; }
+.copy .btn { flex: none; }
 dialog li::marker { color: var(--lime); font-weight: 600; }
 .wait { display: flex; align-items: center; gap: 11px; margin: 0 0 20px; padding: 12px 15px; border-radius: 14px; background: var(--inset); }
 .tick { color: var(--good); }
@@ -257,7 +260,7 @@ dialog li::marker { color: var(--lime); font-weight: 600; }
   </section>
 
   <section id="page-more">
-    <div class="top"><h1 data-t="navMore"></h1><p><span data-t="moreSub"></span> · <span data-t="version"></span> <span id="version"></span></p></div>
+    <div class="top"><h1 data-t="navMore"></h1><p><span data-t="moreSub"></span> · <span data-t="version"></span> <span id="version"></span> · <span data-t="madeBy"></span></p></div>
     <div class="card">
       <h2 data-t="general"></h2>
       <div>
@@ -327,7 +330,7 @@ const T = {
   navApps: ['অ্যাপ', 'Apps'],
   navLook: ['রঙ', 'Colours'], navTime: ['সময়সূচি', 'Schedule'], navMore: ['সেটিংস', 'Settings'],
   isOn: ['ডার্ক মোড চালু', 'Dark mode is on'], isOff: ['ডার্ক মোড বন্ধ', 'Dark mode is off'], isPaused: ['কিছুক্ষণের জন্য থামানো', 'Paused'], isWaiting: ['সময়ের অপেক্ষায়', 'Waiting for its time'], isDead: ['অ্যাপ চলছে না', 'The app is not running'],
-  onText: ['Windows ও ব্রাউজার ডার্ক আছে', 'Windows and your browser are dark'], onTodo: ['Windows ডার্ক। ব্রাউজারের ধাপটা এখনো বাকি।', 'Windows is dark. The browser step is still left.'], onPlain: ['Windows ডার্ক আছে', 'Windows is dark'], offText: ['Windows আগের থিমে আছে। ব্রাউজারের সাইট নিচে আলাদা করে বন্ধ করা যায়।', 'Windows has its earlier theme. Dark sites in browsers are turned off separately below.'], modeNormal: ['সাধারণ ডার্ক', 'Ordinary dark'], modeNormalText: ['ফোনের মতো: গাঢ় পাতা, হালকা লেখা, ছবি আসল রঙে। স্ক্রিনে কোনো ফিল্টার বসে না।', 'Like on a phone: dark pages, light text, photos untouched. No filter on the screen.'],
+  onText: ['Windows ও ব্রাউজার ডার্ক আছে', 'Windows and your browser are dark'], onTodo: ['Windows ডার্ক। এবার ব্রাউজারে LightKiller যোগ করুন।', 'Windows is dark. Add LightKiller to your browser to finish.'], onPlain: ['Windows ডার্ক আছে', 'Windows is dark'], offText: ['Windows আর ব্রাউজার আগের আলো থিমে আছে।', 'Windows and your browsers are back to their light look.'], modeNormal: ['সাধারণ ডার্ক', 'Ordinary dark'], modeNormalText: ['ফোনের মতো: গাঢ় পাতা, হালকা লেখা, ছবি আসল রঙে। স্ক্রিনে কোনো ফিল্টার বসে না।', 'Like on a phone: dark pages, light text, photos untouched. No filter on the screen.'],
   pausedText: ['আর {n} মিনিট পর নিজে চালু হবে', 'Turns back on in {n} minutes'], waitSun: ['সূর্যাস্তে নিজে চালু হবে', 'Turns on at sunset'], waitHours: ['{t} টায় নিজে চালু হবে', 'Turns on at {t}'], deadText: ['Start মেনু থেকে LightKiller আবার খুলুন', 'Open LightKiller again from the Start menu'],
   pause: ['৩০ মিনিট থামান', 'Pause 30 min'], resume: ['এখনই চালু করুন', 'Resume now'],
   failed: ['Windows রঙ বদলাতে দিচ্ছে না। Windows Magnifier বা অন্য কোনো স্ক্রিন ফিল্টার অ্যাপ চালু থাকলে সেটা বন্ধ করে আবার চেষ্টা করুন।', 'Windows refused the colour change. If Windows Magnifier or another screen filter app is running, close it and try again.'],
@@ -337,7 +340,6 @@ const T = {
   tune: ['আলো ও উষ্ণতা', 'Light and warmth'], brightness: ['আলো', 'Brightness'], warmth: ['উষ্ণতা', 'Warmth'], contrast: ['লেখার স্পষ্টতা', 'Text contrast'],
   gray: ['সাদাকালো', 'Greyscale'], grayText: ['লম্বা সময় পড়ার জন্য', 'For long reading'],
   cancel: ['বাতিল', 'Cancel'],
-  bFail: ['বদলানো যায়নি। {b} পুরো বন্ধ করে আবার চেষ্টা করুন।', 'Could not change it. Close {b} fully and try again.'],
   rules: ['আলাদা অ্যাপের নিয়ম', 'Rules for single apps'], rulesText: ['কোনো অ্যাপে ডার্ক মোড না থাকলে এখানে "সাদাকে গাঢ় করো" দিন। ওই অ্যাপ সামনে থাকলে পুরো স্ক্রিনের রঙ উল্টে যায়।', 'For an app without a dark mode, choose "Turn white dark". The colours of the whole screen are reversed while that app is in front.'],
   noApps: ['এখনো কোনো অ্যাপ দেখা যায়নি।', 'No apps seen yet.'],
   rAuto: ['নিজে থেকে ঠিক করুক', 'Automatic'], rInvert: ['সাদাকে গাঢ় করো', 'Turn white dark'], rDark: ['আগে থেকেই ডার্ক', 'Already dark'], rSoft: ['শুধু নরম আলো', 'Soft light only'], rOff: ['আসল রঙ', 'Original colours'],
@@ -359,17 +361,17 @@ const T = {
   change: ['বদলান', 'Change'],
   breakEvery: ['প্রতি {n} মিনিটে', 'Every {n} minutes'],
   breakNone: ['বন্ধ', 'Off'],
-  dlgOn: ['{b}-এ সব সাইট ডার্ক করুন', 'Make all sites dark in {b}'],
-  dlgOff: ['{b}-এ ডার্ক সাইট বন্ধ করুন', 'Turn off dark sites in {b}'],
-  step1: ['অন্য ট্যাবে লেখা বাকি থাকলে সেভ করে নিন।', 'Save anything unfinished in your tabs.'],
-  step2: ['{b}-এর ⋮ মেনু থেকে Exit দিন।', 'Choose Exit in the ⋮ menu of {b}.'],
-  step2edge: ['{b}-এর … মেনু থেকে Close Microsoft Edge দিন।', 'Choose Close Microsoft Edge in the … menu of {b}.'],
-  step3: ['বাকিটা অ্যাপ করবে, আর {b} ট্যাবসহ আবার খুলবে।', 'The app does the rest and reopens {b} with your tabs.'],
-  waiting: ['{b} বন্ধ হওয়ার অপেক্ষায়', 'Waiting for {b} to close'],
-  doneOn: ['হয়ে গেছে। {b}-এ এখন সব সাইট ডার্ক।', 'Done. All sites are now dark in {b}.'],
-  doneOff: ['হয়ে গেছে। {b} আগের মতো আছে।', 'Done. {b} is back to normal.'],
+  dlgAdd: ['{b}-এ LightKiller যোগ করুন', 'Add LightKiller to {b}'],
+  dlgLinked: ['{b} যুক্ত আছে', '{b} is connected'],
+  linkedText: ['মূল সুইচ চাপলেই {b} ডার্ক বা আলো হবে, বন্ধ করতে হবে না।', '{b} goes dark and light with the main switch. You never have to close it.'],
+  add1: ['{b}-এর ঠিকানার ঘরে এটা বসিয়ে Enter চাপুন:', 'Paste this into the address bar of {b} and press Enter:'],
+  add2: ['Developer mode চালু করুন।', 'Switch on Developer mode.'],
+  add3: ['Load unpacked চাপুন, Folder ঘরে এটা বসিয়ে Select Folder দিন:', 'Press Load unpacked, paste this into the Folder box and press Select Folder:'],
+  waitLink: ['{b}-এর অপেক্ষায়', 'Waiting for {b}'],
+  copyIt: ['কপি', 'Copy'], copiedIt: ['কপি হয়েছে', 'Copied'],
+  madeBy: ['ডেভেলপার: Sabbir', 'Developed by Sabbir'],
+  setUp: ['যোগ করুন', 'Add it'], notLinked: ['যুক্ত নেই', 'Not connected'],
   close: ['ঠিক আছে', 'OK'],
-  retry: ['আবার চেষ্টা', 'Try again'],
   saved: ['সেভ হয়েছে', 'Saved'],
   notSaved: ['সেভ হয়নি, অ্যাপ চলছে না', 'Not saved, the app is not running'],
   onFilter: ['রঙিন ফিল্টার চালু আছে', 'The colour filter is on'],
@@ -389,7 +391,7 @@ const RADIOS = ['mode', 'schedule'];
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const icon = (id, cls = '') => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('class', 'i ' + cls); s.setAttribute('aria-hidden', 'true'); const u = document.createElementNS('http://www.w3.org/2000/svg', 'use'); u.setAttribute('href', '#' + id); s.append(u); return s; };
-let S = null, lang = 'en', langShown = '', browsersShown = '', rulesShown = '', dialogShown = '', chartShown = '', wanted = true, openSelect = false;
+let S = null, lang = 'en', langShown = '', browsersShown = '', rulesShown = '', dialogShown = '', chartShown = '', setup = '', copied = '', openSelect = false;
 const num = (n) => lang === 'bn' ? String(n).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]) : String(n);
 const pick = (pair) => pair[lang === 'en' ? 1 : 0];
 const t = (k, v = {}) => pick(T[k]).replace(/\{(\w)\}/g, (_, x) => v[x]);
@@ -432,14 +434,8 @@ function button(label, cls, run) {
   return b;
 }
 
-async function startBrowser(b, on) {
-  wanted = on;
-  await setBrowser(b.id, on);
-  refresh();
-}
-
 function buildPlaces(state) {
-  const key = JSON.stringify([S.browsers.map((b) => [b.id, b.on]), S.settings.winTheme, S.settings.on, state, lang]);
+  const key = JSON.stringify([S.browsers.map((b) => [b.id, b.linked, b.known]), S.settings.winTheme, S.settings.on, state, lang]);
   if (key === browsersShown) return;
   browsersShown = key;
   const place = (i, name, what, on, run, word = on ? 'active' : 'inactive') => {
@@ -450,7 +446,7 @@ function buildPlaces(state) {
   };
   $('places').replaceChildren(
     place('screen', 'Windows', t('apps'), S.settings.winTheme && state === 'on1', () => save(S.settings.on ? { winTheme: !S.settings.winTheme } : { on: true, winTheme: true }), S.settings.winTheme ? { on1: 'active' }[state] || state : 'inactive'),
-    ...S.browsers.map((b) => place('globe', b.name.replace(/^(Google|Microsoft) /, ''), t('sites'), b.on, () => startBrowser(b, !b.on))));
+    ...S.browsers.map((b) => place('globe', b.name.replace(/^(Google|Microsoft) /, ''), t('sites'), b.linked && state === 'on1', () => { setup = b.id; copied = ''; buildDialog(); }, b.linked ? { on1: 'active' }[state] || state : b.known ? 'notLinked' : 'setUp')));
 }
 
 const spent = (sec) => { const m = Math.floor(sec / 60); return m < 60 ? t('m', { m: num(m) }) : t('hm', { h: num(Math.floor(m / 60)), m: num(m % 60) }); };
@@ -474,28 +470,33 @@ function buildChart() {
   $('weekEmpty').hidden = S.week.slice(0, 6).some((d) => hours(d) > 0);
 }
 
+async function copy(what) {
+  const box = el('textarea', { value: what });
+  $('dialog').append(box);
+  box.select();
+  document.execCommand('copy');
+  box.remove();
+  copied = what;
+  buildDialog();
+}
+
 function buildDialog() {
-  const { id, state } = S.job, d = $('dialog');
-  const key = id + state + lang;
+  const d = $('dialog'), b = S.browsers.find((x) => x.id === setup);
+  const key = JSON.stringify([setup, b?.linked, copied, lang]);
   if (key === dialogShown) return;
   dialogShown = key;
-  const b = S.browsers.find((x) => x.id === id);
-  if (!state || !b) { if (d.open) d.close(); return; }
-  const v = { b: b.name };
-  const done = async () => { await cancelBrowser(); refresh(); };
-  $('dlgTitle').textContent = t(wanted ? 'dlgOn' : 'dlgOff', v);
-  if (state === 'waiting') {
-    $('dlgBody').replaceChildren(el('ol', {}, ...['step1', id === 'edge' ? 'step2edge' : 'step2', 'step3'].map((k) => el('li', { textContent: t(k, v) }))),
-      el('p', { className: 'wait' }, el('span', { className: 'spin' }), t('waiting', v)));
-    $('dlgActs').replaceChildren(button(t('cancel'), '', done));
-  } else {
-    const ok = state === 'done';
-    $('dlgBody').replaceChildren(el('p', { className: 'wait' }, ...(ok ? [icon('tick', 'tick')] : []), t(!ok ? 'bFail' : wanted ? 'doneOn' : 'doneOff', v)));
-    $('dlgActs').replaceChildren(...(ok ? [] : [button(t('retry'), '', () => startBrowser(b, wanted))]), button(t('close'), 'main', done));
-  }
+  if (!b) { if (d.open) d.close(); return; }
+  const v = { b: b.name }, address = (b.id === 'edge' ? 'edge' : b.id === 'brave' ? 'brave' : b.id === 'vivaldi' ? 'vivaldi' : 'chrome') + '://extensions';
+  const done = () => { setup = ''; buildDialog(); };
+  const step = (k, what) => el('li', {}, t(k, v), ...(what ? [el('span', { className: 'copy' }, el('code', { textContent: what }), button(t(copied === what ? 'copiedIt' : 'copyIt'), '', () => copy(what)))] : []));
+  $('dlgTitle').textContent = t(b.linked ? 'dlgLinked' : 'dlgAdd', v);
+  $('dlgBody').replaceChildren(...(b.linked ? [el('p', { className: 'wait' }, icon('tick', 'tick'), t('linkedText', v))] : [
+    el('ol', {}, step('add1', address), step('add2'), step('add3', S.helperDir)),
+    el('p', { className: 'wait' }, el('span', { className: 'spin' }), t('waitLink', v))]));
+  $('dlgActs').replaceChildren(button(t(b.linked ? 'close' : 'cancel'), b.linked ? 'main' : '', done));
   if (!d.open) d.showModal();
 }
-$('dialog').addEventListener('cancel', async (e) => { e.preventDefault(); await cancelBrowser(); refresh(); });
+$('dialog').addEventListener('close', () => { setup = ''; dialogShown = ''; });
 
 function buildRules() {
   const { recent, settings } = S;
@@ -527,7 +528,7 @@ function headline(s, st) {
   if (!st.active) return ['isWaiting', s.schedule === 'sun' ? t('waitSun') : t('waitHours', { t: num(s.from) })];
   if (s.mode !== 'normal') return ['isOn', t('onFilter')];
   if (!s.winTheme) return ['isOn', t('onNoWin')];
-  return ['isOn', t(!S.browsers.length ? 'onPlain' : S.browsers.some((b) => b.on) ? 'onText' : 'onTodo')];
+  return ['isOn', t(!S.browsers.length ? 'onPlain' : S.browsers.some((b) => b.linked) ? 'onText' : 'onTodo')];
 }
 
 function render() {
@@ -565,7 +566,7 @@ function render() {
   press('railOn', s.on); press('railOff', !s.on); press('railPause', st.paused);
   press('railWarm', s.warmth > 0); press('railGray', s.gray); press('railBreak', s.break);
 
-  const all = S.browsers.length + 1, on = S.browsers.filter((b) => b.on).length + (s.winTheme && live ? 1 : 0);
+  const all = S.browsers.length + 1, on = (live ? S.browsers.filter((b) => b.linked).length : 0) + (s.winTheme && live ? 1 : 0);
   $('count').textContent = t('placesOf', { a: num(all), b: num(on) });
   $('planText').textContent = s.schedule === 'sun' ? t('planSun', { c: pick(CITIES[s.city]) }) : s.schedule === 'hours' ? t('planHours', { a: num(s.from), b: num(s.to) }) : t('planAlways');
   $('breakState').textContent = s.break ? t('breakEvery', { n: num(s.breakMin) }) : t('breakNone');

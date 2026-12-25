@@ -18,7 +18,8 @@ import (
 )
 
 const (
-	version      = "1.0.0"
+	version      = "1.1.0"
+	developer    = "Sabbir"
 	exeName      = "LightKiller.exe"
 	uninstallKey = `Software\Microsoft\Windows\CurrentVersion\Uninstall\LightKiller`
 	runKey       = `Software\Microsoft\Windows\CurrentVersion\Run`
@@ -105,6 +106,26 @@ func closeUI() {
 	}
 }
 
+// replaceFile also works while the old program is still closing: Windows lets a running file be
+// moved aside, only not overwritten.
+func replaceFile(from, to string) (err error) {
+	old := to + ".old"
+	for i := 0; i < 15; i++ {
+		os.Remove(old)
+		if err = os.Rename(from, to); err == nil {
+			return nil
+		}
+		if i > 4 && os.Rename(to, old) == nil {
+			if err = os.Rename(from, to); err == nil {
+				return nil
+			}
+			os.Rename(old, to)
+		}
+		time.Sleep(300 * time.Millisecond)
+	}
+	return err
+}
+
 func install() error {
 	src, err := os.Executable()
 	if err != nil {
@@ -112,6 +133,7 @@ func install() error {
 	}
 	closeUI()
 	stopEngine()
+	stopHosts()
 	if err := os.MkdirAll(installDir(), 0o755); err != nil {
 		return err
 	}
@@ -130,10 +152,14 @@ func install() error {
 		err = cerr
 	}
 	if err == nil {
-		err = os.Rename(tmp, installedExe())
+		err = replaceFile(tmp, installedExe())
 	}
 	if err != nil {
 		os.Remove(tmp)
+		return err
+	}
+	if err := installHost(); err != nil {
+		logLine("browser helper: %v", err)
 		return err
 	}
 	for _, f := range shortcutFiles() {
@@ -145,7 +171,7 @@ func install() error {
 	}
 	defer k.Close()
 	for name, v := range map[string]string{
-		"DisplayName": "LightKiller", "DisplayVersion": version, "DisplayIcon": installedExe(),
+		"DisplayName": "LightKiller", "Publisher": developer, "DisplayVersion": version, "DisplayIcon": installedExe(),
 		"InstallLocation": installDir(), "UninstallString": `"` + installedExe() + `" --uninstall`,
 	} {
 		k.SetStringValue(name, v)
@@ -197,6 +223,8 @@ func uninstall(quiet bool) {
 	}
 	closeUI()
 	stopEngine()
+	removeHost()
+	stopHosts()
 	if s.SavedTheme != nil { // the engine was not there to do it
 		if n := loadSettings(); n.SavedTheme != nil {
 			writeWinTheme(*n.SavedTheme)
@@ -231,7 +259,7 @@ func uninstall(quiet bool) {
 	if isInstalled() { // a running program cannot delete itself, so a short command does it afterwards
 		cmd := exec.Command("cmd")
 		cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: windows.CREATE_NO_WINDOW,
-			CmdLine: fmt.Sprintf(`cmd /c ping -n 3 127.0.0.1 >nul & del "%s" & rmdir "%s"`, installedExe(), installDir())}
+			CmdLine: fmt.Sprintf(`cmd /c ping -n 3 127.0.0.1 >nul & del "%[1]s" "%[1]s.old" & rmdir "%[2]s"`, installedExe(), installDir())}
 		cmd.Dir = os.TempDir()
 		cmd.Start()
 	}

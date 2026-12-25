@@ -16,6 +16,10 @@ func main() {
 	if len(os.Args) > 1 {
 		arg = os.Args[1]
 	}
+	if isHostCall(arg) {
+		runHost()
+		return
+	}
 	switch arg {
 	case "--engine":
 		runEngine()
@@ -24,7 +28,8 @@ func main() {
 	case "--uninstall":
 		uninstall(len(os.Args) > 2 && os.Args[2] == "--quiet")
 	case "--install":
-		if install() != nil {
+		if err := install(); err != nil {
+			logLine("install: %v", err)
 			os.Exit(1)
 		}
 	case "--send": // for scripts: LightKiller.exe --send {"cmd":"pause","min":30}
@@ -38,10 +43,10 @@ func main() {
 	case "--check":
 		os.Exit(selfCheck())
 	case "--portable":
-		start()
+		start(true)
 	default:
 		if isInstalled() {
-			start()
+			start(true)
 			return
 		}
 		lang := loadSettings().Lang
@@ -54,8 +59,8 @@ func main() {
 	}
 }
 
-// start makes sure the engine runs, then shows the settings window.
-func start() {
+// start makes sure the engine runs, then shows the settings window if asked.
+func start(show bool) {
 	if findEngine() == 0 {
 		if p, err := os.Executable(); err == nil {
 			exec.Command(p, "--engine").Start()
@@ -64,5 +69,7 @@ func start() {
 			time.Sleep(50 * time.Millisecond)
 		}
 	}
-	runUI()
+	if show {
+		runUI()
+	}
 }
