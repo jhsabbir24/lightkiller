@@ -189,16 +189,21 @@ func runUI() {
 		dpi = 96
 	}
 	scale := func(v uint) uint { return v * uint(dpi) / 96 }
+	width, height := scale(1180), scale(820)
+	var area rect // a large text size can make that more than the screen holds
+	if call("SystemParametersInfoW", 48, 0, ptr(&area), 0) != 0 {
+		width, height = min(width, uint(area.R-area.L)*96/100), min(height, uint(area.B-area.T)*96/100)
+	}
 	w := webview2.NewWithOptions(webview2.WebViewOptions{
 		DataPath: webDataDir(), AutoFocus: true,
-		WindowOptions: webview2.WindowOptions{Title: uiTitle, Width: scale(1180), Height: scale(820), Center: true, IconId: 1},
+		WindowOptions: webview2.WindowOptions{Title: uiTitle, Width: width, Height: height, Center: true, IconId: 1},
 	})
 	if w == nil {
 		return
 	}
 	dark := uint32(1)
 	dwmapi.NewProc("DwmSetWindowAttribute").Call(uintptr(w.Window()), 20, uintptr(unsafe.Pointer(&dark)), 4)
-	w.SetSize(int(scale(640)), int(scale(520)), webview2.HintMin)
+	w.SetSize(int(min(scale(640), width)), int(min(scale(520), height)), webview2.HintMin)
 	w.Bind("getState", uiState)
 	w.Bind("setSettings", func(patch json.RawMessage, via string) bool { return sendEngine(request{Set: patch, Via: via}) })
 	w.Bind("pauseFor", func(min int) bool { return sendEngine(request{Cmd: "pause", Min: min}) })
