@@ -43,7 +43,7 @@ func main() {
 	case "--browsers":
 		listForSupport()
 	case "--reopen": // LightKiller.exe --reopen chrome
-		if len(os.Args) < 3 || !reopenNow(os.Args[2]) {
+		if len(os.Args) < 3 || !reopenNow(os.Args[2], len(os.Args) > 3 && os.Args[3] == "--quiet") {
 			os.Exit(1)
 		}
 	case "--check":

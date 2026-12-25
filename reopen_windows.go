@@ -92,8 +92,13 @@ func (b Browser) reopen(s Settings, on bool) error {
 				break
 			}
 		}
-		if !had { // only waiting in the background, nothing to lose
-			windows.TerminateProcess(p, 0)
+		if !b.closedWithin(4 * time.Second) { // browser windows are gone by now, the profile picker ignores that message
+			for _, h := range windowsOf(pid) {
+				call("PostMessageW", h, 0x10, 0, 0)
+			}
+			if !b.closedWithin(3*time.Second) && len(windowsOf(pid)) == 0 {
+				windows.TerminateProcess(p, 0) // only waiting in the background, nothing to lose
+			}
 		}
 		if !b.closedWithin(15 * time.Second) {
 			return errors.New("browser did not close")
@@ -109,7 +114,11 @@ func (b Browser) reopen(s Settings, on bool) error {
 	if e := expectRestart(b.stateFile(), open); e != nil {
 		logLine("%s: %v", b.ID, e)
 	}
-	if e := exec.Command(exe, "--restore-last-session").Start(); e != nil {
+	args := []string{"--restore-last-session"}
+	if dir := os.Getenv("LIGHTKILLER_TEST_DATA_DIR"); dir != "" { // see tests/reopen.ps1
+		args = append(args, "--user-data-dir="+dir)
+	}
+	if e := exec.Command(exe, args...).Start(); e != nil {
 		return e
 	}
 	return err
@@ -122,7 +131,7 @@ func reopenLater(id string) {
 	}
 }
 
-func reopenNow(id string) bool {
+func reopenNow(id string, quiet bool) bool {
 	s := loadSettings()
 	for _, b := range darkBrowsers {
 		if b.ID != id {
@@ -135,7 +144,7 @@ func reopenNow(id string) bool {
 		defer windows.CloseHandle(mutex)
 		err = b.reopen(s, s.pagesOn(time.Now()))
 		logLine("%s reopened: %v", b.ID, err)
-		if err != nil {
+		if err != nil && !quiet {
 			messageBox(uiTitle, strings.ReplaceAll(text(s.Lang, "reopenFail"), "{b}", b.short()), windows.MB_ICONWARNING)
 		}
 		return err == nil
